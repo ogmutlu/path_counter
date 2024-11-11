@@ -5,12 +5,15 @@ T = (1, 3)  # The path terminals
 
 # Initialization
 from graphillion import GraphSet
-GraphSet.set_universe(E)
 
-# Count the paths
-n = len(GraphSet.paths(*T).smaller(L + 1))
 
-# Output
-print(n)  # 2 paths
+def count_sample(E, L, T):
+    GraphSet.set_universe(E)
+    
+    # Count the paths
+    n = len(GraphSet.paths(*T).smaller(L + 1))
+
+    # Output
+    return n  # 2 paths
 
 
