@@ -1,2 +1,6 @@
 numpy
 graphillion
+rustworkx
+networkx
+matplotlib
+pytest
