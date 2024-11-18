@@ -34,7 +34,6 @@ class DFSSolver(Solver):
             visited[current_node] = False
 
         visited = {node: False for node in G.node_indices()}
-        current_path = []
-        dfs(u, v, visited, current_path, 0)
+        dfs(u, v, visited, [], 0)
         
         return paths

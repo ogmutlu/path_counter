@@ -14,7 +14,7 @@ class Solver:
         """
         return len(self.solvePaths(instance))
 
-    def solvePaths(self, instance: Instance) -> [[int]]:
+    def solvePaths(self, instance: Instance) -> list[list[int]]:
         """
         Find all of the paths in an instance,
         returning the list of paths.
