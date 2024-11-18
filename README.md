@@ -9,3 +9,10 @@ Counts the number of paths between two nodes in a graph.
 ```python -m venv ./venv```
 ```source /venv/bin/activate```
 - Run ```pip install -r requirements.txt```
+
+#### Testing
+
+To run basic tests on one of the solvers,
+use ```pytest tests/correctness -k "<solver ID>"```.
+To also include benchmarking,
+just run ```pytest -k "<solver ID>"```.
