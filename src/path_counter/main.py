@@ -3,14 +3,14 @@ from rustworkx.visualization import mpl_draw
 import matplotlib.pyplot as plt
 
 from instance import Instance
-from dfs_rx import find_all_simple_paths
+from dfs_rx import DFSSolver
 
 def main():
     inst = Instance("./data/directed/public/topologyzoo-k_o-132.col")
     print(inst)
 
     print(f"Number of nodes: {inst.graph.num_nodes()}")
-    print(f"Number of edges: {inst.graph.num_edges()}")    
+    print(f"Number of edges: {inst.graph.num_edges()}")
     mpl_draw(inst.graph, with_labels=False, node_size=100)
     plt.axis("off")
     plt.show()
@@ -23,13 +23,13 @@ def main():
     inst_simple.max_length = 5
 
     print(inst_simple)
-    
+
     graph = inst_simple.graph
-    start = inst_simple.start 
-    target = inst_simple.target 
+    start = inst_simple.start
+    target = inst_simple.target
     max_length = inst_simple.max_length
 
-    print(find_all_simple_paths(graph, 1, 2, 3))
+    print(DFSSolver().solvePaths(inst_simple))
 
     print(f"Number of nodes: {graph.num_nodes()}")
     print(f"Number of edges: {graph.num_edges()}")

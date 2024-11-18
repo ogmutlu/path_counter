@@ -1,28 +1,36 @@
 import rustworkx as rx
+from instance import Instance
+from solver import Solver
 
-def find_all_simple_paths(G, u, v, k):
-    paths = []
+class DFSSolver(Solver):
 
-    def dfs(current_node, target, visited, current_path, current_length):
-        if visited[current_node] or current_length > k:
-            return
+    def solvePaths(self, instance: Instance) -> [[int]]:
+        G = instance.graph
+        u = instance.start
+        v = instance.target
+        k = instance.max_length
+        paths = []
 
-        visited[current_node] = True
-        current_path.append(current_node)
+        def dfs(current_node, target, visited, current_path, current_length):
+            if visited[current_node] or current_length > k:
+                return
 
-        if current_node == target:
-            paths.append(list(current_path))
-            visited[current_node] = False
+            visited[current_node] = True
+            current_path.append(current_node)
+
+            if current_node == target:
+                paths.append(list(current_path))
+                visited[current_node] = False
+                current_path.pop()
+                return
+
+            for neighbor in G.neighbors(current_node):
+                dfs(neighbor, target, visited, current_path, current_length + 1)
+
             current_path.pop()
-            return
+            visited[current_node] = False
 
-        for neighbor in G.neighbors(current_node):
-            dfs(neighbor, target, visited, current_path, current_length + 1)
-
-        current_path.pop()
-        visited[current_node] = False
-
-    visited = {node: False for node in G.node_indices()}
-    current_path = []
-    dfs(u, v, visited, current_path, 0)
-    return paths
+        visited = {node: False for node in G.node_indices()}
+        current_path = []
+        dfs(u, v, visited, current_path, 0)
+        return paths
