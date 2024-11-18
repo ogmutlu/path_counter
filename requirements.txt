@@ -5,3 +5,4 @@ networkx
 matplotlib
 pytest
 pytest-benchmark
+pytest-randomly
