@@ -3,10 +3,10 @@ from rustworkx.visualization import mpl_draw
 import matplotlib.pyplot as plt
 
 from instance import Instance
-from dfs_rx import find_all_simple_paths
+from dfs_rx import find_all_simple_paths_inst
 
 def main():
-    inst = Instance("./data/directed/public/topologyzoo-k_o-132.col")
+    inst = Instance(file_path="./data/directed/public/topologyzoo-k_o-132.col")
     print(inst)
 
     print(f"Number of nodes: {inst.graph.num_nodes()}")
@@ -16,20 +16,13 @@ def main():
     plt.show()
 
 
-    inst_simple = Instance()
-    inst_simple.graph = rx.generators.generalized_petersen_graph(5, 2)
-    inst_simple.start = 1
-    inst_simple.target = 4
-    inst_simple.max_length = 5
+    inst_simple = Instance(G=rx.generators.generalized_petersen_graph(5, 2), s=1, t=2, k=3) 
 
     print(inst_simple)
     
     graph = inst_simple.graph
-    start = inst_simple.start 
-    target = inst_simple.target 
-    max_length = inst_simple.max_length
 
-    print(find_all_simple_paths(graph, 1, 2, 3))
+    print(find_all_simple_paths_inst(inst=inst_simple))
 
     print(f"Number of nodes: {graph.num_nodes()}")
     print(f"Number of edges: {graph.num_edges()}")

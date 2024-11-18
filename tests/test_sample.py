@@ -1,7 +1,7 @@
-#import sys
-#sys.path.append('./')
+import sys
+sys.path.append('./src/')
 
-from src import sample
+import sample
 
 import unittest
 

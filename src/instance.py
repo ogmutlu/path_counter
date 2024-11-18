@@ -1,11 +1,11 @@
 import rustworkx as rx
 
 class Instance:
-    def __init__(self, file_path=None):
-        self.graph = None
-        self.start = None
-        self.target = None
-        self.max_length = None
+    def __init__(self, file_path=None, G=None, s=None, t=None, k=None):
+        self.graph = G
+        self.start = s
+        self.target = t
+        self.max_length = k
         
         if file_path is not None:
             self._parse_col_file_rx(file_path)
