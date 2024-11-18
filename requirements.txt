@@ -4,3 +4,4 @@ rustworkx
 networkx
 matplotlib
 pytest
+pytest-benchmark

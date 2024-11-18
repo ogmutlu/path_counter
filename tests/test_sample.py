@@ -1,7 +1,7 @@
 #import sys
 #sys.path.append('./')
 
-from src import sample
+from path_counter import sample
 
 import unittest
 

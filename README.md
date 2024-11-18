@@ -1,3 +1,7 @@
+# Path Counter
+
+Counts the number of paths between two nodes in a graph.
+
 #### Setup
 
 - Install python 3.11.10
