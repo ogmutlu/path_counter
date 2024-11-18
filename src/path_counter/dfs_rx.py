@@ -1,6 +1,6 @@
 import rustworkx as rx
-from instance import Instance
-from solver import Solver
+from path_counter.instance import Instance
+from path_counter.solver import Solver
 
 class DFSSolver(Solver):
 

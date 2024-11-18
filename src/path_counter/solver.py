@@ -1,4 +1,4 @@
-from instance import Instance
+from path_counter.instance import Instance
 
 class Solver:
     """
@@ -12,7 +12,7 @@ class Solver:
         Count the number of paths in an instance,
         returning the total count.
         """
-        return len(solvePaths(instance))
+        return len(self.solvePaths(instance))
 
     def solvePaths(self, instance: Instance) -> [[int]]:
         """

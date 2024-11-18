@@ -2,8 +2,8 @@ import rustworkx as rx
 from rustworkx.visualization import mpl_draw
 import matplotlib.pyplot as plt
 
-from instance import Instance
-from dfs_rx import DFSSolver
+from path_counter.instance import Instance
+from path_counter.dfs_rx import DFSSolver
 
 def main():
     inst = Instance("./data/directed/public/topologyzoo-k_o-132.col")

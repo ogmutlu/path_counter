@@ -1,14 +1,16 @@
 import rustworkx as rx
 
 class Instance:
-    def __init__(self, file_path=None):
-        self.graph = None
-        self.start = None
-        self.target = None
-        self.max_length = None
-        
+    def __init__(self, file_path=None, graph=None, start=None, target=None, max_length=None):
+        self.graph = graph
+        self.start = start
+        self.target = target
+        self.max_length = max_length
+
         if file_path is not None:
             self._parse_col_file_rx(file_path)
+        elif None in [graph, start, target, max_length]:
+            raise ValueError("Instance requires either a file path or non-null parameters for initialization.")
 
 
     def _parse_col_file_rx(self, file_path):
@@ -24,10 +26,10 @@ class Instance:
         with open(file_path, 'r') as file:
             lines = file.readlines()
 
-        
+
         for line in lines:
             line = line.strip()
-            
+
             if line.startswith("e") and graph is None:
                 # Create an undirected graph
                 graph = rx.PyGraph()
@@ -57,6 +59,6 @@ class Instance:
                 self.target = node_map[int(target)]
 
         self.graph = graph
-    
+
     def __repr__(self):
         return f"Instance(start={self.start}, end={self.target}, max_length={self.max_length}, graph_size={len(self.graph.nodes())})"
