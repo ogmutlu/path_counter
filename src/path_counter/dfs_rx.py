@@ -4,12 +4,15 @@ from path_counter.solver import Solver
 
 class DFSSolver(Solver):
 
-    def solvePaths(self, instance: Instance) -> [[int]]:
+    def solvePaths(self, instance: Instance) -> list[list[int]]:
         G = instance.graph
         u = instance.start
         v = instance.target
         k = instance.max_length
         paths = []
+
+        if (u==v):
+            return paths
 
         def dfs(current_node, target, visited, current_path, current_length):
             if visited[current_node] or current_length > k:
@@ -33,4 +36,5 @@ class DFSSolver(Solver):
         visited = {node: False for node in G.node_indices()}
         current_path = []
         dfs(u, v, visited, current_path, 0)
+        
         return paths

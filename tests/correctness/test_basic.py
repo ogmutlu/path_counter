@@ -13,7 +13,7 @@ def test_single_node(solver):
     v = g.add_node(0);
     inst = Instance(graph=g, start=v, target=v, max_length=0)
     print(type(solver))
-    assert solver.solve(inst) == 1
+    assert solver.solve(inst) == 0
 
 def test_single_edge(solver):
     g = rx.PyGraph()

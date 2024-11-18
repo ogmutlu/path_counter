@@ -6,7 +6,7 @@ from path_counter.instance import Instance
 from path_counter.dfs_rx import DFSSolver
 
 def main():
-    inst = Instance("./data/directed/public/topologyzoo-k_o-132.col")
+    inst = Instance(file_path="./data/directed/public/topologyzoo-k_o-132.col")
     print(inst)
 
     print(f"Number of nodes: {inst.graph.num_nodes()}")
@@ -15,20 +15,10 @@ def main():
     plt.axis("off")
     plt.show()
 
-
-    inst_simple = Instance()
-    inst_simple.graph = rx.generators.generalized_petersen_graph(5, 2)
-    inst_simple.start = 1
-    inst_simple.target = 4
-    inst_simple.max_length = 5
+    inst_simple = Instance(graph=rx.generators.generalized_petersen_graph(5, 2), start=1, target=2, max_length=3) 
 
     print(inst_simple)
-
     graph = inst_simple.graph
-    start = inst_simple.start
-    target = inst_simple.target
-    max_length = inst_simple.max_length
-
     print(DFSSolver().solvePaths(inst_simple))
 
     print(f"Number of nodes: {graph.num_nodes()}")
