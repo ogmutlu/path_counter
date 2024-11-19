@@ -39,7 +39,7 @@ def test_complete(solver, n, k, expected):
     inst = Instance(graph=g, start=nodes[0], target=nodes[1], max_length=k)
     assert solver.solve(inst) == expected
 
-# In a complete graph, the number of paths of length at most k between
+# In a grid graph, the number of paths of length at most k between
 # two opposite corners is 0 if k < r + k - 2 and nonzero otherwise.
 @pytest.mark.parametrize("r,c,k,expected", [(10, 5, 12, 0), (10, 5, 13, 715), (10, 5, 16, 8281)])
 def test_grid(solver, r, c, k, expected):
@@ -54,5 +54,27 @@ def test_grid(solver, r, c, k, expected):
 def test_binomial_tree(solver, n, k):
     g = rx.generators.binomial_tree_graph(n)
     nodes = g.node_indices()
-    inst = Instance(graph=g, start=random.choice(nodes), target=random.choice(nodes), max_length=k)
-    assert solver.solve(inst) == 1
+    s, t = random.choice(nodes), random.choice(nodes)
+    inst = Instance(graph=g, start=s, target=t, max_length=k)
+    assert solver.solve(inst) == (0 if s == t else 1)
+
+@pytest.mark.parametrize("n,m,k,expected", [(6, 10, 15, 65), (7, 5, 11, 326)])
+def test_lollipop(solver, n, m, k, expected):
+    g = rx.generators.lollipop_graph(n)
+    nodes = g.node_indices()
+    inst = Instance(graph=g, start=nodes[0], target=nodes[-1], max_length=k)
+    assert solver.solve(inst) == expected
+
+@pytest.mark.parametrize("n,m,k,expected", [(6, 10, 20, 4225)])
+def test_barbell(solver, n, m, k, expected):
+    g = rx.generators.barbell_graph(n)
+    nodes = g.node_indices()
+    inst = Instance(graph=g, start=nodes[0], target=nodes[-1], max_length=k)
+    assert solver.solve(inst) == expected
+
+@pytest.mark.parametrize("r,c,k,expected", [(2, 2, 7, 6)])
+def test_hexagonal_lattice(solver, r, c, k, expected):
+    g = rx.generators.hexagonal_lattice_graph(r, c)
+    nodes = g.node_indices()
+    inst = Instance(graph=g, start=nodes[0], target=nodes[-1], max_length=k)
+    assert solver.solve(inst) == expected
