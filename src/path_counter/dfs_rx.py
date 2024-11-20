@@ -35,5 +35,36 @@ class DFSSolver(Solver):
 
         visited = {node: False for node in G.node_indices()}
         dfs(u, v, visited, [], 0)
-        
+
         return paths
+
+    def solveLengths(self, instance: Instance) -> list[int]:
+        G = instance.graph
+        u = instance.start
+        v = instance.target
+        k = instance.max_length
+        counts = [0] * k
+
+        if (u==v):
+            return counts
+
+        def dfs(current_node, target, visited, current_length):
+            if visited[current_node] or current_length > k:
+                return
+
+            visited[current_node] = True
+
+            if current_node == target:
+                counts[current_length - 1] += 1
+                visited[current_node] = False
+                return
+
+            for neighbor in G.neighbors(current_node):
+                dfs(neighbor, target, visited, current_length + 1)
+
+            visited[current_node] = False
+
+        visited = {node: False for node in G.node_indices()}
+        dfs(u, v, visited, 0)
+
+        return counts

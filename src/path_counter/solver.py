@@ -12,7 +12,8 @@ class Solver:
         Count the number of paths in an instance,
         returning the total count.
         """
-        return len(self.solvePaths(instance))
+        #return len(self.solvePaths(instance))
+        return sum(self.solveLengths(instance))
 
     def solvePaths(self, instance: Instance) -> list[list[int]]:
         """
@@ -20,3 +21,9 @@ class Solver:
         returning the list of paths.
         """
         raise NotImplementedError
+
+    def solveLengths(self, instance: Instance) -> list[int]:
+        """
+        Count the number of paths of each length in an instance,
+        returning a list of counts for each length starting at 1 up to the maximum.
+        """
