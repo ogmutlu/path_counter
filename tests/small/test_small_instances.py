@@ -17,6 +17,6 @@ Benchmarks for small instances from the challenge test set.
     #("stanford-musae-wiki_chameleon-245-92.col", 0),
     ("topologyzoo-k_o-12.col", 30)
     ])
-def test_instance(solver, path, expected):
+def test_instance(solver, benchmark, path, expected):
     inst = Instance(file_path="data/undirected/public/" + path)
-    assert solver.solve(inst) == expected
+    assert benchmark(solver.solve, inst) == expected
