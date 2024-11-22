@@ -23,7 +23,7 @@ class SimpleReducer(Solver):
 
     def reduce(self, instance: Instance) -> Instance:
         graph = copy.deepcopy(instance.graph)
-        nodes = graph.node_indices()
+        nodes = list(graph.node_indices())
         i = 0
         while i < len(nodes):
             if graph.has_node(nodes[i]) \
