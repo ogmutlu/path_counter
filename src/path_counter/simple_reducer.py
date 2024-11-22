@@ -23,15 +23,44 @@ class SimpleReducer(Solver):
 
     def reduce(self, instance: Instance) -> Instance:
         graph = copy.deepcopy(instance.graph)
-        nodes = graph.node_indices()
+        nodes = list(graph.node_indices())
+        start = instance.start
+        target = instance.target
+        k = instance.max_length
         i = 0
         while i < len(nodes):
-            if graph.has_node(nodes[i]) \
-                    and graph.degree(nodes[i]) <= 1 \
-                    and nodes[i] not in [instance.start, instance.target]:
-                nodes.append(graph.neighbors(nodes[i])[0])
-                graph.remove_node(nodes[i])
+            if graph.has_node(nodes[i]):
+                if graph.has_edge(nodes[i], nodes[i]):
+                    graph.remove_edge(nodes[i], nodes[i])
+
+                if graph.degree(nodes[i]) == 0 \
+                        and nodes[i] not in [start, target]:
+                    graph.remove_node(nodes[i])
+                elif graph.degree(nodes[i]) == 1:
+                    n = graph.neighbors(nodes[i])[0]
+                    if nodes[i] == start:
+                        if n == target:
+                            i += 1
+                            continue
+                        start = n
+                        k -= 1
+                    elif nodes[i] == target:
+                        if n == start:
+                            i += 1
+                            continue
+                        target = n
+                        k -= 1
+                    nodes.append(n)
+                    graph.remove_node(nodes[i])
+                # TEMPORARY, PRODUCES INCORRECT RESULTS
+                #elif graph.degree(nodes[i]) == 2 \
+                #        and nodes[i] not in [start, target]:
+                #    [n1,n2] = graph.neighbors(nodes[i])
+                #    if not graph.has_edge(n1, n2):
+                #        #print(nodes[i], n1, n2)
+                #        graph.remove_node(nodes[i])
+                #        graph.add_edge(n1, n2, None)
             i += 1
 
-        return Instance(graph=graph, start=instance.start,
-                        target=instance.target, max_length=instance.max_length)
+        return Instance(graph=graph, start=start,
+                        target=target, max_length=k)
