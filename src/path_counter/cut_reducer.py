@@ -40,7 +40,7 @@ class CutReducer(Solver):
 
         return self._solveCutInstances(instance, s_cut, t_cut, boundary)
 
-    def _createFlowGraph(self, instance: Instance) -> (Instance, dict[int, (int, int)], dict[int, int]):
+    def _createFlowGraph(self, instance: Instance) -> tuple[Instance, dict[int, (int, int)], dict[int, int]]:
         """
         Set up a directed max-flow instance with edge capacities on the residual graph
         based on an undirected counting-paths instance with unit vertex capacities.

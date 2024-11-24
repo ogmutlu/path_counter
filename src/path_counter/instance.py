@@ -1,4 +1,5 @@
 import rustworkx as rx
+import os
 
 class Instance:
     def __init__(self, file_path=None, graph=None, start=None, target=None, max_length=None):
@@ -7,8 +8,10 @@ class Instance:
         self.target = target
         self.max_length = max_length
 
+        self.file_name = None
         if file_path is not None:
             self._parse_col_file_rx(file_path)
+            self.file_name = os.path.basename(file_path)
         elif None in [graph, start, target, max_length]:
             raise ValueError("Instance requires either a file path or non-null parameters for initialization.")
 
