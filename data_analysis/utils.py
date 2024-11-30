@@ -19,7 +19,6 @@ def load_instances(directory):
             instances.append(Instance(file_path=os.path.join(directory, file)))
     return instances
 
-# Visualization functions
 def plot_degree_distribution(instances):
     degrees = []
     for instance in instances:
@@ -76,6 +75,9 @@ def plot_max_length_distribution(instances):
     plt.show()
 
 def calculate_graph_statistics(instance):
+    """
+    Calculates several statistics for a given isntance and return a dictionary containing those.
+    """
     file_name = instance.file_name
     graph = instance.graph
     max_length = instance.max_length
@@ -137,6 +139,7 @@ def calculate_graph_statistics(instance):
     }
 
 def save_statistics_to_csv(instances, output_csv):
+
     with open(output_csv, mode='w', newline='') as file:
         writer = csv.DictWriter(file, fieldnames=[
             "file_name", "node_count", "edge_count", 
@@ -172,10 +175,14 @@ def draw_graph(instance):
     plt.show()
 
 def visualize_instance_info(instance, csv_file=None):
+    """
+    Visualizes degree distribution and other statistics for a given instance. If a csv file is given, 
+    uses the precomputed statistics from there by looking up for the instance.file_name in the file.
+    """
 
     file_name = instance.file_name
 
-    # Load the CSV data
+    # Load the CSV data if given
     if csv_file is not None:
         data = pd.read_csv(csv_file)
         # Find the row corresponding to the given file name
@@ -251,11 +258,6 @@ def visualize_instance_info(instance, csv_file=None):
 def plot_column_across_rows(csv_file, column_name, sort_order=None):
     """
     Plots a specified column from a CSV file across all rows, with the option to sort the data by column value.
-
-    Parameters:
-    - csv_file: Path to the CSV file.
-    - column_name: The column name to plot.
-    - sort_order: 'ascending' or 'descending', determines the sorting order of the data.
     """
     # Load the CSV data into a DataFrame
     data = pd.read_csv(csv_file)
@@ -294,10 +296,6 @@ def plot_column_across_rows(csv_file, column_name, sort_order=None):
 def plot_value_frequency(csv_file, column_name, sort_order=None):
     """
     Plots a bar chart showing the frequency of unique values in a specified column.
-
-    Parameters:
-    - csv_file: Path to the CSV file.
-    - column_name: The column name to plot the value frequencies.
     """
     # Load the CSV data into a DataFrame
     data = pd.read_csv(csv_file)
