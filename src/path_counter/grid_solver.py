@@ -3,6 +3,7 @@ from path_counter.instance import Instance
 from path_counter.solver import Solver
 import numpy as np
 from math import comb
+from collections import defaultdict
 
 class GridSolver(Solver):
     """
@@ -11,7 +12,7 @@ class GridSolver(Solver):
     x+y over x.
     """
 
-    def __init__(self, rows: int, cols: int):
+    def __init__(self, rows=0, cols=0):
         self.rows = rows
         self.cols = cols
         
@@ -98,9 +99,11 @@ class GridSolver(Solver):
         u = instance.start
         v = instance.target
         k = instance.max_length
-    
+
         subgrids = [self.get_subgrid(node, v, self.rows, self.cols) for node in list(G.node_indices())]
         counts = [0 for i in range(k)]
+        if u==v:
+            return counts
 
         end_loc = self.index_to_loc(v, self.cols)
 
@@ -111,21 +114,26 @@ class GridSolver(Solver):
             (x, y) = self.index_to_loc(node, self.cols)
             distance_to_target = self.manhattan_distance(x, y, end_loc[0], end_loc[1])
 
-            if remaining_length < distance_to_target or remaining_length < 0:
+            if remaining_length < distance_to_target:
                 return
 
-            if node == v and (shortcut or remaining_length == k): # if shortcut already used do not double count 
+            if node == v and shortcut: # if shortcut already used do not double count 
                 return
 
             if node == v:
                 counts[k-remaining_length-1] += 1
 
             # Use combinatorial equality
-            if (not (set(subgrids[node]) &  set(visited)) and not shortcut):
-                shortcut = True
-                dx = abs(end_loc[0] - x)
-                counts[k-remaining_length-1+distance_to_target] += comb(distance_to_target, dx)  # binomial coefficient
-                if distance_to_target >= remaining_length -1:
+            if not shortcut:
+                blocked = (set(subgrids[node]) &  set(visited))
+                if not blocked:
+                    shortcut = True
+                    dx = abs(end_loc[0] - x)
+                    counts[k-remaining_length-1+distance_to_target] += comb(distance_to_target, dx)  # binomial coefficient
+                    if distance_to_target >= remaining_length -1:
+                        return
+                elif distance_to_target >= remaining_length -1 and (
+                    len(blocked & {node+1, node-1, node+self.cols, node-self.cols}) == 2):
                     return
 
             # Otherwise, continue DFS
@@ -142,6 +150,7 @@ class GridSolver(Solver):
 
         dfs(u, k, set(), False)
         return counts
+
 
     @staticmethod
     def manhattan_distance(x1, y1, x2, y2):

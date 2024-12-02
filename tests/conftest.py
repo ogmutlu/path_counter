@@ -4,12 +4,14 @@ from path_counter.solver import Solver
 from path_counter.dfs_rx import DFSSolver
 from path_counter.simple_reducer import SimpleReducer
 from path_counter.cut_reducer import CutReducer
+from path_counter.grid_solver import GridSolver
 
-@pytest.fixture(autouse=True, params=["dfs", "red-dfs", "cut-dfs"])
+@pytest.fixture(autouse=True, params=["dfs", "red-dfs", "cut-dfs", "simple-grid"])
 def solver(request) -> Solver:
     solvers = {
         "dfs": DFSSolver(),
         "red-dfs": SimpleReducer(DFSSolver()),
-        "cut-dfs": SimpleReducer(CutReducer(DFSSolver()))
+        "cut-dfs": SimpleReducer(CutReducer(DFSSolver())),
+        "simple-grid": GridSolver(0,0)
     }
     return solvers[request.param]
