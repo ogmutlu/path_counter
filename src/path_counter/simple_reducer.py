@@ -62,5 +62,7 @@ class SimpleReducer(Solver):
                 #        graph.add_edge(n1, n2, None)
             i += 1
 
-        return Instance(graph=graph, start=start,
+        result = Instance(graph=graph, start=start,
                         target=target, max_length=k)
+        result.file_name = instance.file_name
+        return result
