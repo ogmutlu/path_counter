@@ -74,6 +74,64 @@ def plot_max_length_distribution(instances):
     plt.title('Max Length Distribution')
     plt.show()
 
+def approximate_pathwidth(G):
+    """
+    Approximates pathwidth of a networkx graph using minimum degree heuristic.
+    Returns tuple (width, path_decomposition).
+    
+    Algorithm:
+    1. Start with lowest degree vertex
+    2. Add to path decomposition 
+    3. Update neighbors' degrees
+    4. Repeat until all vertices processed
+    """
+    if len(G) == 0:
+        return 0, []
+        
+    H = G.copy()
+    
+    # Track max bag size 
+    width = 0
+    
+    # Path decomposition as list of bags
+    decomp = []
+    
+    # Current bag
+    current_bag = set()
+
+    while H.node_indices():
+        # Find minimum degree vertex
+        min_deg_node = min(H.node_indices(), key=lambda x: H.degree(x))
+        
+        # Add vertex and its neighbors to current bag
+        neighbors = set(H.neighbors(min_deg_node))
+        current_bag.update([min_deg_node])
+        current_bag.update(neighbors)
+        
+        # Track maximum width
+        width = max(width, len(current_bag))
+        
+        # Add bag to path
+        decomp.append(set(current_bag))
+        
+        # Remove processed vertex
+        H.remove_node(min_deg_node)
+        
+        # Remove neighbors that have all their neighbors in current bag
+        neighbors_to_remove = set()
+        for n in neighbors:
+            if set(H.neighbors(n)).issubset(current_bag):
+                neighbors_to_remove.add(n)
+                
+        H.remove_nodes_from(list(neighbors_to_remove))
+        
+        # Update current bag
+        current_bag.difference_update([min_deg_node])
+        current_bag.difference_update(neighbors_to_remove)
+        
+    return width - 1, decomp
+
+
 def calculate_graph_statistics(instance):
     """
     Calculates several statistics for a given isntance and return a dictionary containing those.
@@ -112,9 +170,11 @@ def calculate_graph_statistics(instance):
     # Approximate treewidth computation
     try:
         treewidth, _ = nx.approximation.treewidth_min_degree(nx_graph)
+        pathwidth, _ = approximate_pathwidth(graph)
     except Exception as e:
+        print(f"{e}")
         treewidth = None  # Assign None if computation fails
-
+        pathwidth = None
     try:
         path = rx.dijkstra_shortest_path_lengths(graph, instance.start, lambda _: 1, instance.target)
         shortest = path[instance.target]
@@ -134,6 +194,7 @@ def calculate_graph_statistics(instance):
         "connected_components": connected_components,
         "diameter": diameter,
         "treewidth": treewidth,
+        "pathwidth": pathwidth,
         "girth": girth,
         "degree_distribution": degree_distribution,
     }
@@ -145,7 +206,7 @@ def save_statistics_to_csv(instances, output_csv):
             "file_name", "node_count", "edge_count", 
             "max_length", "shortest", "average_degree", "density",
             "max_degree", "min_degree", "connected_components", 
-            "diameter", "treewidth", "girth", "degree_distribution"
+            "diameter", "treewidth", "pathwidth", "girth", "degree_distribution"
         ])
         writer.writeheader()
 
@@ -197,6 +258,7 @@ def visualize_instance_info(instance, csv_file=None):
         density = graph_data['density'].values[0]
         diameter = graph_data['diameter'].values[0]
         treewidth = graph_data['treewidth'].values[0]
+        pathwidth = graph_data['pathwidth'].values[0]
         girth = graph_data['girth'].values[0]
         average_degree = graph_data['average_degree'].values[0]
         components = graph_data['connected_components'].values[0]
@@ -211,6 +273,7 @@ def visualize_instance_info(instance, csv_file=None):
         density = graph_data['density']
         diameter = graph_data['diameter']
         treewidth = graph_data['treewidth']
+        pathwidth = graph_data['pathwidth']
         girth = graph_data['girth']
         average_degree = graph_data['average_degree']
         components = graph_data['connected_components']
@@ -233,6 +296,7 @@ def visualize_instance_info(instance, csv_file=None):
         f"Density: {density:.6f}\n"
         f"Diameter: {diameter}\n"
         f"Treewidth: {treewidth}\n"
+        f"Pathwidth: {pathwidth}\n"
         f"Girth: {girth}\n"
         f"Average Degree: {average_degree}\n"
         f"Connected Components:{components}\n"
