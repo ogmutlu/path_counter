@@ -74,7 +74,8 @@ class SimpleReducer(Solver):
                         target=target, max_length=k)
         result.file_name = instance.file_name
         print(f"Reduced {instance.graph.num_nodes() - graph.num_nodes()} nodes from graph.")
-        self.prune_dangling(result)
+        self.prune_dangling(result);
+        self.remove_unreachable_vertices(result)
         return result
 
     def prune_dangling(self, instance: Instance):
@@ -124,3 +125,28 @@ class SimpleReducer(Solver):
             collect_dangling_vertices(node, parent)
         print(f"Pruned {len(dangling_nodes)} nodes from graph.")
         graph.remove_nodes_from(dangling_nodes)
+
+
+    def remove_unreachable_vertices(self, instance: Instance):
+        """
+        Perform Dijsktra's algorithm to find the shortest path from start to 
+        every other vertex and from every vertex to target. Remove all vertices v
+        such that shortest path from start to v + shortest path from v to target > k
+        """
+        graph = instance.graph
+        start = instance.start
+        target = instance.target
+        k = instance.max_length
+        unreachable = []
+        nodes = list(graph.node_indices())
+        
+        shortest_paths = rx.dijkstra_shortest_path_lengths(graph, start, lambda _: 1)
+        shortest_paths_from_target = rx.dijkstra_shortest_path_lengths(graph, target, lambda _: 1)
+        print(shortest_paths)
+        for node in nodes:
+            if node not in [start, target] and shortest_paths[node] + shortest_paths_from_target[node] > k:
+                unreachable.append(node)
+
+        print(f"Pruned {len(unreachable)} unreachable nodes from graph.") 
+        graph.remove_nodes_from(unreachable)
+
