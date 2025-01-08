@@ -12,6 +12,7 @@ class SimpleReducer(Solver):
     1) Deleting all nodes of degree 0 or 1
     2) Prune parts of the graph that cannot be part
          of a path between s and t (i.e., parts behind an articulation point)
+    3) Remove all vertices v such that shortest path from start to v + shortest path from v to target > k
     """
 
     def __init__(self, solver: Solver):

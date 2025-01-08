@@ -1,0 +1,168 @@
+import matplotlib.pyplot as plt
+import rustworkx as rx
+from rustworkx.visualization import mpl_draw
+
+class ZDDNode:
+    """ 
+    A node in a ZDD represents a family F of sets of integers. 
+    It has an integer variable var, a low child lo, and a high child hi. It holds that 
+    var < lo.var and var < hi.var. Furthermore, lo is defined as the node representing
+    the family of such sets in F that do not contain var, and hi is the node 
+    representing the family of those sets A such that A U {var} is a set contained in F.
+    """
+    def __init__(self, var=None, lo=None, hi=None):
+        self.var = var         # Variable 
+        self.lo = lo           # Low child (0-edge)
+        self.hi = hi           # High child (1-edge)
+        self.id = None         # Unique identifier for the node
+
+class ZDD:
+    def __init__(self):
+        self.zero = ZDDNode()   # Terminal 0 node, represents the empty set
+        self.one = ZDDNode()    # Terminal 1 node, represents the set containing the empty set
+        self.nodes: dict[tuple[int, ZDDNode, ZDDNode], ZDDNode] = {}         # Node cache for unique table
+        self.next_id = 0        # Counter for generating unique IDs
+        
+        # Initialize terminal nodes
+        self.zero.id = self.next_id
+        self.next_id += 1
+        self.one.id = self.next_id
+        self.next_id += 1
+        
+    def get_node(self, var:int, lo:ZDDNode, hi:ZDDNode) -> ZDDNode:
+        """Create or retrieve a ZDD node with given variable and children."""
+
+        # Zero-suppress rule: if hi child is 0, return lo child
+        if hi is self.zero:
+            return lo
+            
+        # Check if node already exists
+        key = (var, lo.id, hi.id)
+        if key in self.nodes:
+            return self.nodes[key]
+            
+        # Create new node
+        node = ZDDNode(var, lo, hi)
+        node.id = self.next_id
+        self.next_id += 1
+        self.nodes[key] = node
+        return node
+
+
+    def from_family(self, family: set[frozenset[int]]) -> ZDDNode:
+        """Construct ZDD from a family of sets."""
+
+        if not family:
+            return self.zero
+        if len(family) == 1 and all(len(s) == 0 for s in family):
+            return self.one
+        
+        universe = set().union(*family)
+        min_var = min(universe)           # the least element the family supports
+        lo = self.from_family({frozenset(s) for s in family if min_var not in s})
+        hi = self.from_family({frozenset(set(s) - {min_var}) for s in family if min_var in s})
+
+        return self.get_node(min_var, lo, hi)
+
+
+    def to_family(self, root: ZDDNode) -> set[frozenset[int]]:
+        """Convert a ZDD to the family of sets it represents."""
+        def traverse(node: ZDDNode, path: set[int]) -> set[frozenset[int]]:
+            # Base cases
+            if node is self.zero:
+                return set()
+            if node is self.one:
+                return {frozenset(path)}
+                
+            # Recursive cases
+            # Low edge: don't add current var
+            lo_sets = traverse(node.lo, path)
+            
+            # High edge: add current var to path
+            path.add(node.var)
+            hi_sets = traverse(node.hi, path)
+            path.remove(node.var)
+            
+            # Combine results
+            return lo_sets | hi_sets
+        
+        return traverse(root, set())
+        
+    
+    def count(self, root: ZDDNode) -> int:
+        """Count the number of sets in the family represented by a ZDD."""
+        def traverse(node):
+            if node is self.zero:
+                return 0
+            if node is self.one:
+                return 1
+            return traverse(node.lo) + traverse(node.hi)
+        return traverse(root)
+
+    def subset1(self, root: ZDDNode, var: int) -> ZDDNode:
+        """Return the family of sets in a ZDD that contain a given element."""
+        if root is self.zero or root is self.one or root.var > var:
+            return self.zero
+        if root.var == var:
+            return self.get_node(var, self.zero, root.hi)
+        if root.var < var:
+            return self.get_node(root.var, self.subset1(root.lo, var), self.subset1(root.hi, var))
+        
+
+    def subset0(self, root: ZDDNode, var: int) -> ZDDNode:
+        """Return the family of sets in a ZDD that do not contain a given element."""
+        if root is self.zero or root is self.one or root.var > var:
+            return root
+        if root.var == var:
+            return root.lo
+        if root.var < var:
+            return self.get_node(root.var, self.subset0(root.lo, var), self.subset0(root.hi, var))  
+           
+
+def zdd_to_digraph(zdd, root):
+    """Convert ZDD to a directed graph using rustworkx."""
+    graph = rx.PyDiGraph()
+    node_map = {}  # Maps ZDD node IDs to graph node indices
+    
+    def add_node(node):
+        if node is None:
+            return None
+        if node.id in node_map:
+            return node_map[node.id]
+            
+        # Add node to graph
+        label = "ONE" if node is zdd.one else "ZERO" if node is zdd.zero else str(node.var)
+        idx = graph.add_node(label)
+        node_map[node.id] = idx
+        
+        # Add edges for non-terminal nodes
+        if node not in (zdd.zero, zdd.one):
+            lo_idx = add_node(node.lo)
+            hi_idx = add_node(node.hi)
+            if lo_idx is not None:
+                graph.add_edge(idx, lo_idx, "0")
+            if hi_idx is not None:
+                graph.add_edge(idx, hi_idx, "1")
+                
+        return idx
+    
+    add_node(root)
+    return graph
+
+def draw_zdd(zdd, root):
+    """Draw ZDD using matplotlib."""
+    graph = zdd_to_digraph(zdd, root)
+    plt.figure(figsize=(8, 8))
+    mpl_draw(graph, with_labels=True, labels=str, edge_labels=str)
+    plt.show()
+    
+
+zdd = ZDD()
+family = {frozenset({1, 2}), frozenset({2, 3}), frozenset({1, 3})}
+root = zdd.from_family(family)
+print(zdd.to_family(root))
+draw_zdd(zdd, root)
+
+
+
+   
