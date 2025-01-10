@@ -10,16 +10,29 @@ class ZDDNode:
     the family of such sets in F that do not contain var, and hi is the node 
     representing the family of those sets A such that A U {var} is a set contained in F.
     """
+    next_id = 0 
+
     def __init__(self, var=None, lo=None, hi=None):
         self.var = var         # Variable 
         self.lo = lo           # Low child (0-edge)
         self.hi = hi           # High child (1-edge)
-        self.id = None         # Unique identifier for the node
+        self.id = ZDDNode.next_id      # Unique identifier for the node
+        ZDDNode.next_id += 1
+        
+    def __str__(self):
+        if self.var == -1 and self.lo == None and self.hi == None:
+            return "ONE"
+        if self.var == 0 and self.lo == None and self.hi == None:
+            return "ZERO"
+        return f"Node(var={self.var}, lo={self.lo.id}, hi={self.hi.id}, id={self.id})"
+        
+    def __repr__(self):
+        return self.__str__()
 
 class ZDD:
     def __init__(self):
-        self.zero = ZDDNode()   # Terminal 0 node, represents the empty set
-        self.one = ZDDNode()    # Terminal 1 node, represents the set containing the empty set
+        self.zero = ZDDNode(var=0)   # Terminal 0 node, represents the empty set
+        self.one = ZDDNode(var=-1)    # Terminal 1 node, represents the set containing the empty set
         self.nodes: dict[tuple[int, ZDDNode, ZDDNode], ZDDNode] = {}         # Node cache for unique table
         self.next_id = 0        # Counter for generating unique IDs
         
@@ -31,6 +44,11 @@ class ZDD:
         
     def get_node(self, var:int, lo:ZDDNode, hi:ZDDNode) -> ZDDNode:
         """Create or retrieve a ZDD node with given variable and children."""
+
+        if var==0 and lo==None and hi==None:
+            return self.zero
+        if var==-1 and lo==None and hi==None:
+            return self.one
 
         # Zero-suppress rule: if hi child is 0, return lo child
         if hi is self.zero:
@@ -156,13 +174,17 @@ def draw_zdd(zdd, root):
     mpl_draw(graph, with_labels=True, labels=str, edge_labels=str)
     plt.show()
     
-
+"""
 zdd = ZDD()
 family = {frozenset({1, 2}), frozenset({2, 3}), frozenset({1, 3})}
 root = zdd.from_family(family)
 print(zdd.to_family(root))
 draw_zdd(zdd, root)
+print(zdd.count(root))  # 3
+print(zdd.to_family(zdd.subset1(root, 1)))      # {1, 2}, {1, 3}
+print(zdd.to_family(zdd.subset0(root, 1)))      # {2, 3}
 
+"""
 
 
    
