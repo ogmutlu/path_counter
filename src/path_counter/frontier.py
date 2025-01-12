@@ -1,7 +1,13 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Set, Dict, List, Tuple, Optional
-from zdd import ZDD, ZDDNode
+from zdd import ZDD, ZDDNode, zdd_to_digraph, draw_zdd
+from rustworkx.visualization import mpl_draw
+from path_counter.instance import Instance
+from path_counter.dfs_rx import DFSSolver
+import numpy as np
+import matplotlib.pyplot as plt
+from path_counter.graphillion_solver import GraphillionSolver
 
 @dataclass
 class ZDDNodeInfo:
@@ -24,6 +30,11 @@ class ZDDNodeInfo:
             noe=self.noe,
             zdd_node=ZDDNode()
         )
+    
+    def __eq__(self, value):
+        if not isinstance(value, ZDDNodeInfo):
+            return False
+        return self.__dict__ == value.__dict__
     
 
 def same_part(parts: List[Set[int]], v: int, w: int) -> bool:
@@ -60,9 +71,6 @@ def frontier(i, edge_list: List[Tuple[int, int]]) -> Set[int]:
     return frontier_set_1 & frontier_set_2
 
 
-
-
-
 class ZDDConstruction:
     zdd: ZDD
     edge_list: List[Tuple[int,int]] 
@@ -74,19 +82,19 @@ class ZDDConstruction:
     s: int
     t: int
 
-    def __init__(self, edge_list: List[Tuple[int,int]], k: int, s:int, t:int):
+    def __init__(self, edge_list: List[Tuple[int,int]], s:int, t:int, k:int):
         self.zdd = ZDD()
         self.edge_list = edge_list
         self.Q = {0}
         self.D = lambda v: {1} if v in (s, t) else {0, 2}
-        self.C = {1}
+        #self.C = {1}
         self.P = [{s, t}]
         self.k = k
         self.s = s
         self.t = t
         self.m = len(self.edge_list)
         
-    def construct_zdd(self):
+    def construct_zdd(self) -> ZDDNode:
         # Initialize levels, leave N[0] untouched and start from N[1]
         N = [[] for _ in range(self.m + 2)]
         root = ZDDNodeInfo(defaultdict(int), False, 0, [], self.P, 0, ZDDNode(1, None, None))
@@ -94,9 +102,6 @@ class ZDDConstruction:
 
         for i in range(1, self.m + 1):
             for current in N[i]:
-                if current.zdd_node.id == 3:
-                    pass
-
                 for x in (0, 1):
                     new = self.make_new_node(current, i, x)
                     if new is None:
@@ -105,7 +110,7 @@ class ZDDConstruction:
                         # Check for identical node
                         found = False
                         for existing in N[i + 1]:
-                            if existing.zdd_node == new.zdd_node:
+                            if existing == new:
                                 new = existing
                                 found = True
                                 break
@@ -116,10 +121,8 @@ class ZDDConstruction:
                         current.zdd_node.lo = new.zdd_node
                     else:
                         current.zdd_node.hi = new.zdd_node
-
-                #current.zdd_node = self.zdd.get_node(current.zdd_node.var, current.zdd_node.lo, current.zdd_node.hi)
         
-        return N, root
+        return self.construct_canonical_zdd(N)
 
     def make_new_node(self, current: ZDDNodeInfo, i: int, x: int) -> Optional[ZDDNodeInfo]:
         v, w = self.edge_list[i - 1] # e_i = (v,w)
@@ -138,8 +141,6 @@ class ZDDConstruction:
         if new.deg[v] > 2 or new.deg[w] > 2:
             return None
 
-        forget = []
-
         for u in (v, w):
             if u not in F:
                 if new.deg[u] not in self.D(u):
@@ -150,14 +151,12 @@ class ZDDConstruction:
                     #    return None
                     if exists(new.vset, u) and not singleton(new.vset, u):
                         return None
-                #forget.append(u) 
+                 
                 del new.deg[u]
                 new.comp = [{vertex for vertex in part if vertex != u} 
                         for part in new.comp if part != {u}]
                 new.vset = [{vertex for vertex in part if vertex != u} 
                         for part in new.vset if part != {u}]
-        #for u in forget:
-            
             
         if i == self.m:
             #if new.cc not in self.C:
@@ -199,34 +198,75 @@ class ZDDConstruction:
                             break
 
 
-
-
-
-
-sample_graph = [(1,2), (1,3), (2,3), (3,4)] 
-construction = ZDDConstruction(sample_graph, 3, 1, 4)
-N, root = construction.construct_zdd()
-#print(zdd.nodes.keys())
-zdd = ZDD()
-print(len(N))
-for n in N[::-1]:
-    for node in n:
-        print(node.zdd_node)
-        #node.zdd_node = zdd.get_node(
-        #                            node.zdd_node.var, 
-        #                            zdd.get_node(node.zdd_node.lo.var, node.zdd_node.lo.lo, node.zdd_node.lo.hi), 
-        #                            zdd.get_node(node.zdd_node.hi.var, node.zdd_node.hi.lo, node.zdd_node.hi.hi)
-        #                            )
-        #print(node.zdd_node)
+    def construct_canonical_zdd(self, N: List[List[ZDDNodeInfo]]) -> ZDDNode:
+        """Convert NodeInfo array to canonical ZDD"""
+        zdd = self.zdd
+            
+        # Map old node IDs to new canonical nodes
+        node_map = {
+            id(zdd.zero): zdd.zero,
+            id(zdd.one): zdd.one
+        }
         
-print(N[1][0].zdd_node.lo.hi.lo.hi)
-print(N[1][0].zdd_node.hi.lo.hi.hi)
-  
+        # Process levels bottom-up (starting from m+1 to 1)
+        for level in N[::-1]:
+            for node_info in level:
+                old_node = node_info.zdd_node
+                
+                #if id(old_node) in node_map:
+                #    continue
+                    
+                # Get canonical children
+                try:
+                    lo = node_map[id(old_node.lo)]
+                    hi = node_map[id(old_node.hi)]
+                except KeyError as e:
+                    print(f"Missing child node: {e}")
+                    print(f"Node: var={old_node.var}, lo_id={id(old_node.lo)}, hi_id={id(old_node.hi)}")
+                    print(f"Available nodes: {list(node_map.keys())}")
+                    raise
+                    
+                # Create canonical node
+                new_node = zdd.get_node(old_node.var, lo, hi)
+                node_map[id(old_node)] = new_node
+                
+        # Return root node (first node in first non-empty level)
+        for level in N:
+            if level:
+                return node_map[id(level[0].zdd_node)]
+        return zdd.zero
+
+# sample_graph = [(1,2), (1,3), (2,3), (2,4)] 
+# construction = ZDDConstruction(sample_graph, 1, 4, 3)
+# root = construction.construct_zdd()
+# zdd = construction.zdd
+# print(zdd.count(root))
+# draw_zdd(zdd, root)
+# print(construction.zdd.to_family(root))
 
 
+inst = Instance(file_path="./data/undirected/public/topologyzoo-k_o-12.col")
+edge_list = list(inst.graph.edge_list())
+counter = 1
+for u, v in edge_list:
+    inst.graph.update_edge(u, v, counter)
+    counter += 1
 
 
+print(edge_list)
+construction = ZDDConstruction(edge_list, inst.start, inst.target, inst.max_length)
+root = construction.construct_zdd()
+zdd = construction.zdd
 
+print(construction.zdd.to_family(root))
+
+print(inst)
+mpl_draw(inst.graph, with_labels=True, edge_labels=str)
+plt.show()
+
+solver = GraphillionSolver()
+print(solver.solve(inst)) 
+print(zdd.count(root))
 
 
 

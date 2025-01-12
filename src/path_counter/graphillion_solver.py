@@ -22,5 +22,7 @@ class GraphillionSolver(Solver):
         GraphSet.set_universe(E)
 
         return GraphSet.paths(*T).smaller(L + 1)
-
+    
+    def solve(self, instance):
+        return len(self.solvePaths(instance))
 

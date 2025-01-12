@@ -10,52 +10,56 @@ class ZDDNode:
     the family of such sets in F that do not contain var, and hi is the node 
     representing the family of those sets A such that A U {var} is a set contained in F.
     """
-    next_id = 0 
 
     def __init__(self, var=None, lo=None, hi=None):
         self.var = var         # Variable 
         self.lo = lo           # Low child (0-edge)
         self.hi = hi           # High child (1-edge)
-        self.id = ZDDNode.next_id      # Unique identifier for the node
-        ZDDNode.next_id += 1
+        self.id = None         # Unique ID for node
         
     def __str__(self):
-        if self.var == -1 and self.lo == None and self.hi == None:
+        if self.var == -1 and self.lo is None and self.hi is None:
             return "ONE"
-        if self.var == 0 and self.lo == None and self.hi == None:
+        if self.var == 0 and self.lo is None and self.hi is None:
             return "ZERO"
         return f"Node(var={self.var}, lo={self.lo.id}, hi={self.hi.id}, id={self.id})"
         
     def __repr__(self):
-        return self.__str__()
+         return self.__str__()
+    
+    def __hash__(self):
+        return hash((self.var, id(self.lo), id(self.hi)))
+
+    def __eq__(self, other):
+        if not isinstance(other, ZDDNode):
+            return False
+        return (self.var == other.var and 
+                self.lo is other.lo and 
+                self.hi is other.hi)
 
 class ZDD:
     def __init__(self):
         self.zero = ZDDNode(var=0)   # Terminal 0 node, represents the empty set
         self.one = ZDDNode(var=-1)    # Terminal 1 node, represents the set containing the empty set
+        self.zero.id = 0
+        self.one.id = -1
         self.nodes: dict[tuple[int, ZDDNode, ZDDNode], ZDDNode] = {}         # Node cache for unique table
-        self.next_id = 0        # Counter for generating unique IDs
-        
-        # Initialize terminal nodes
-        self.zero.id = self.next_id
-        self.next_id += 1
-        self.one.id = self.next_id
-        self.next_id += 1
+        self.next_id = 1        # Counter for generating unique IDs
         
     def get_node(self, var:int, lo:ZDDNode, hi:ZDDNode) -> ZDDNode:
         """Create or retrieve a ZDD node with given variable and children."""
 
-        if var==0 and lo==None and hi==None:
+        if var==0 and lo is None and hi is None:
             return self.zero
-        if var==-1 and lo==None and hi==None:
+        if var==-1 and lo is None and hi is None:
             return self.one
 
         # Zero-suppress rule: if hi child is 0, return lo child
-        if hi is self.zero:
+        if hi == self.zero:
             return lo
             
         # Check if node already exists
-        key = (var, lo.id, hi.id)
+        key = (var, id(lo), id(hi))
         if key in self.nodes:
             return self.nodes[key]
             
@@ -87,9 +91,9 @@ class ZDD:
         """Convert a ZDD to the family of sets it represents."""
         def traverse(node: ZDDNode, path: set[int]) -> set[frozenset[int]]:
             # Base cases
-            if node is self.zero:
+            if node == self.zero:
                 return set()
-            if node is self.one:
+            if node == self.one:
                 return {frozenset(path)}
                 
             # Recursive cases
@@ -110,16 +114,16 @@ class ZDD:
     def count(self, root: ZDDNode) -> int:
         """Count the number of sets in the family represented by a ZDD."""
         def traverse(node):
-            if node is self.zero:
+            if node == self.zero:
                 return 0
-            if node is self.one:
+            if node == self.one:
                 return 1
             return traverse(node.lo) + traverse(node.hi)
         return traverse(root)
 
     def subset1(self, root: ZDDNode, var: int) -> ZDDNode:
         """Return the family of sets in a ZDD that contain a given element."""
-        if root is self.zero or root is self.one or root.var > var:
+        if root == self.zero or root == self.one or root.var > var:
             return self.zero
         if root.var == var:
             return self.get_node(var, self.zero, root.hi)
@@ -129,7 +133,7 @@ class ZDD:
 
     def subset0(self, root: ZDDNode, var: int) -> ZDDNode:
         """Return the family of sets in a ZDD that do not contain a given element."""
-        if root is self.zero or root is self.one or root.var > var:
+        if root == self.zero or root == self.one or root.var > var:
             return root
         if root.var == var:
             return root.lo
@@ -149,7 +153,7 @@ def zdd_to_digraph(zdd, root):
             return node_map[node.id]
             
         # Add node to graph
-        label = "ONE" if node is zdd.one else "ZERO" if node is zdd.zero else str(node.var)
+        label = "ONE" if node == zdd.one else "ZERO" if node == zdd.zero else str(node.var)
         idx = graph.add_node(label)
         node_map[node.id] = idx
         
