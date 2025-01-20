@@ -18,6 +18,12 @@ class SimpleReducer(Solver):
     def __init__(self, solver: Solver):
         self.solver = solver
 
+    def solve(self, instance: Instance) -> int:
+        inst = self.reduce(instance)
+        if inst.start not in inst.graph.node_indices():
+            return 0
+        return self.solver.solve(inst)
+
     def solvePaths(self, instance: Instance) -> list[list[int]]:
         inst = self.reduce(instance)
         if inst.start not in inst.graph.node_indices():
@@ -139,11 +145,14 @@ class SimpleReducer(Solver):
         target = instance.target
         k = instance.max_length
         unreachable = []
-        nodes = list(graph.node_indices())
         
-        shortest_paths = rx.dijkstra_shortest_path_lengths(graph, start, lambda _: 1)
-        shortest_paths_from_target = rx.dijkstra_shortest_path_lengths(graph, target, lambda _: 1)
-        print(shortest_paths)
+        nodes = list(graph.node_indices())
+        try:
+            shortest_paths = rx.dijkstra_shortest_path_lengths(graph, start, lambda _: 1)
+            shortest_paths_from_target = rx.dijkstra_shortest_path_lengths(graph, target, lambda _: 1)
+        except:
+            return
+        #print(shortest_paths)
         for node in nodes:
             if node not in [start, target] and shortest_paths[node] + shortest_paths_from_target[node] > k:
                 unreachable.append(node)

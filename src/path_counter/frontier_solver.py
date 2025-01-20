@@ -1,0 +1,41 @@
+from path_counter.instance import Instance
+from path_counter.solver import Solver
+import numpy as np
+from path_counter.frontier import ZDDConstruction
+from path_counter.edge_orderer import EdgeOrderer
+from path_counter.edge_orderer import DefaultOrderer   
+from path_counter.edge_orderer import PathDecompOrderer
+
+class FrontierSolver(Solver):
+    def __init__(self, orderer: EdgeOrderer = PathDecompOrderer()):
+        self.orderer = orderer
+
+    def solve(self, instance: Instance) -> int:
+        edge_list = self.orderer.order_edges(instance)
+        #print(edge_list)
+        construction = ZDDConstruction(edge_list, instance.start, instance.target, instance.max_length)
+        root = construction.construct_zdd()
+        zdd = construction.zdd
+        return zdd.count(root)
+
+    def solvePaths(self, instance: Instance) -> list[list[int]]:
+        edge_list = list(instance.graph.edge_list())
+        construction = ZDDConstruction(edge_list, instance.start, instance.target, instance.max_length)
+        root = construction.construct_zdd()
+        zdd = construction.zdd
+        paths = zdd.to_family(root)
+        return [[edge_list[i-1] for i in path] for path in paths]
+
+    def solveLengths(self, instance: Instance) -> list[int]:
+        edge_list = list(instance.graph.edge_list())
+        construction = ZDDConstruction(edge_list, instance.start, instance.target, instance.max_length)
+        root = construction.construct_zdd()
+        zdd = construction.zdd
+        paths = zdd.to_family(root)
+        
+        lengths = [0] * instance.max_length
+        for path in paths:
+            if len(path) <= instance.max_length:
+                lengths[len(path)-1] += 1
+                
+        return lengths

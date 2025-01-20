@@ -4,6 +4,9 @@ from path_counter.solver import Solver
 
 class DFSSolver(Solver):
 
+    def solve(self, instance: Instance) -> int:
+        return len(self.solvePaths(instance))
+
     def solvePaths(self, instance: Instance) -> list[list[int]]:
         G = instance.graph
         u = instance.start

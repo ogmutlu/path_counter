@@ -13,7 +13,8 @@ class Solver:
         returning the total count.
         """
         #return len(self.solvePaths(instance))
-        return sum(self.solveLengths(instance))
+        #return sum(self.solveLengths(instance))
+        raise NotImplementedError
 
     def solvePaths(self, instance: Instance) -> list[list[int]]:
         """

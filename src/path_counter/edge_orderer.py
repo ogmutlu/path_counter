@@ -1,0 +1,94 @@
+import rustworkx as rx
+from path_counter.instance import Instance
+
+class EdgeOrderer:
+
+    def order_edges(self, instance: Instance) -> list[tuple[int, int]]:
+        raise NotImplementedError
+            
+
+class DefaultOrderer(EdgeOrderer): 
+    def order_edges(self, instance):
+        return list(instance.graph.edge_list())   
+
+
+class PathDecompOrderer(EdgeOrderer):
+    
+    def approximate_pathwidth_mindeg(self, G):
+        """
+        Approximates pathwidth of a networkx graph using minimum degree heuristic.
+        Returns tuple (width, path_decomposition).
+        
+        Algorithm:
+        1. Start with lowest degree vertex
+        2. Add to path decomposition 
+        3. Update neighbors' degrees
+        4. Repeat until all vertices processed
+        """
+        if len(G) == 0:
+            return 0, []
+            
+        H = G.copy()
+        
+        # Track max bag size 
+        width = 0
+        
+        # Path decomposition as list of bags
+        decomp = []
+        
+        # Current bag
+        current_bag = set()
+
+        while H.node_indices():
+            # Find minimum degree vertex
+            next = min(H.node_indices(), key=lambda x: H.degree(x))
+            
+            # Add vertex and its neighbors to current bag
+            neighbors = set(H.neighbors(next))
+            current_bag.update([next])
+            current_bag.update(neighbors)
+            
+            # Track maximum width
+            width = max(width, len(current_bag))
+            
+            # Add bag to path
+            decomp.append(set(current_bag))
+            
+            # Remove processed vertex
+            H.remove_node(next)
+            
+            # Remove neighbors that have all their neighbors in current bag
+            neighbors_to_remove = set()
+            for n in neighbors:
+                if set(H.neighbors(n)).issubset(current_bag):
+                    neighbors_to_remove.add(n)
+                    
+            H.remove_nodes_from(list(neighbors_to_remove))
+            
+            # Update current bag
+            current_bag.difference_update([next])
+            current_bag.difference_update(neighbors_to_remove)
+            
+        return width - 1, decomp
+
+
+    def create_edge_ordering(self, G:rx.PyGraph, start, target) -> list[tuple[int, int]]:
+        """Create an edge ordering based on the edge list by using a path decomposition
+        and ordering the edges based on the path decomposition
+        """
+        _, path_decomp = self.approximate_pathwidth_mindeg(G)
+        edge_ordering = []
+        seen_edges = set()
+        path_decomp = [bag | {start, target} for bag in path_decomp]
+
+        for bag in path_decomp:
+            for u in bag:
+                for v in bag:
+                    if u < v and G.has_edge(u, v) and (u, v) not in seen_edges:
+                        edge_ordering.append((u, v))
+                        seen_edges.add((u, v))            
+        return edge_ordering
+
+
+    def order_edges(self, instance):
+        return self.create_edge_ordering(instance.graph, instance.start, instance.target) 
