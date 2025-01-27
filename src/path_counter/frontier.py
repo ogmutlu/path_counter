@@ -78,7 +78,7 @@ def union(parts: List[Set[int]], v: int, w: int):
 
 class ZDDConstruction:
     zdd: ZDD
-    edge_list: List[Tuple[int,int]] 
+    edge_list: List[Tuple[int,int,int]] 
     #Q: Set[int] 
     #D: Callable[[int], Set[int]]
     #C: Set[int] 
@@ -87,7 +87,7 @@ class ZDDConstruction:
     s: int
     t: int
 
-    def __init__(self, edge_list: List[Tuple[int,int]], s:int, t:int, k:int):
+    def __init__(self, edge_list: List[Tuple[int,int,int]], s:int, t:int, k:int):
         self.zdd = ZDD()
         self.edge_list = edge_list
         #self.Q = {0}
@@ -134,7 +134,7 @@ class ZDDConstruction:
         N[1].append(root)
 
         for i in range(1, self.m + 1):
-            #print(f"Processing level {i}")
+            print(f"Processing level {i}")
             for current in N[i]:
                 for x in (0, 1):
                     new = self.make_new_node(current, i, x)
@@ -159,7 +159,7 @@ class ZDDConstruction:
         return self.construct_canonical_zdd(N)
 
     def make_new_node(self, current: ZDDNodeInfo, i: int, x: int) -> Optional[ZDDNodeInfo]:
-        v, w = self.edge_list[i - 1] # e_i = (v,w)
+        v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
         F = self.frontier(i)
 
         if x == 1:
@@ -220,7 +220,7 @@ class ZDDConstruction:
 
 
     def update_node_info(self, current: ZDDNodeInfo, i: int, x: int) -> ZDDNodeInfo:
-        v, w = self.edge_list[i - 1] # e_i = (v,w)
+        v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
         F = self.frontier(i - 1) #F_i-1
 
         for u in (v, w):
@@ -229,7 +229,7 @@ class ZDDConstruction:
                 current.comp.append({u})
 
         if x == 1:
-            current.noe += 1
+            current.noe += weight if weight is not None else 1
             current.deg[v] += 1
             current.deg[w] += 1
             union(current.comp, v, w)

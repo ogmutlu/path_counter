@@ -1,26 +1,28 @@
 from path_counter.instance import Instance
-from path_counter.solver import Solver
+from path_counter.solver import WeightedSolver
 import numpy as np
 from path_counter.frontier import ZDDConstruction
 from path_counter.edge_orderer import EdgeOrderer
 from path_counter.edge_orderer import DefaultOrderer   
 from path_counter.edge_orderer import PathDecompOrderer
 
-class FrontierSolver(Solver):
+class FrontierSolver(WeightedSolver):
     def __init__(self, orderer: EdgeOrderer = PathDecompOrderer()):
         self.orderer = orderer
 
     def solve(self, instance: Instance) -> int:
         edge_list = self.orderer.order_edges(instance)
+        weighted_edge_list = [(u, v, instance.graph.get_edge_data(u, v)) for (u, v) in edge_list]
         #print(edge_list)
-        construction = ZDDConstruction(edge_list, instance.start, instance.target, instance.max_length)
+        construction = ZDDConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
         root = construction.construct_zdd()
         zdd = construction.zdd
         return zdd.count(root)
 
     def solvePaths(self, instance: Instance) -> list[list[int]]:
         edge_list = list(instance.graph.edge_list())
-        construction = ZDDConstruction(edge_list, instance.start, instance.target, instance.max_length)
+        weighted_edge_list = [(u, v, instance.graph.get_edge_data(u, v)) for (u, v) in edge_list]
+        construction = ZDDConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
         root = construction.construct_zdd()
         zdd = construction.zdd
         paths = zdd.to_family(root)
@@ -28,7 +30,8 @@ class FrontierSolver(Solver):
 
     def solveLengths(self, instance: Instance) -> list[int]:
         edge_list = list(instance.graph.edge_list())
-        construction = ZDDConstruction(edge_list, instance.start, instance.target, instance.max_length)
+        weighted_edge_list = [(u, v, instance.graph.get_edge_data(u, v)) for (u, v) in edge_list]
+        construction = ZDDConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
         root = construction.construct_zdd()
         zdd = construction.zdd
         paths = zdd.to_family(root)

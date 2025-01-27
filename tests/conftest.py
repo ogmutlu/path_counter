@@ -16,7 +16,7 @@ def solver(request) -> Solver:
         "red-dfs": SimpleWeightedReducer(DFSSolver()),
         "cut-dfs": SimpleWeightedReducer(CutReducer(DFSSolver())),
         "simple-grid": GridSolver(0,0),
-        "red-frontier": SimpleReducer(FrontierSolver()),
+        "red-frontier": SimpleWeightedReducer(FrontierSolver()),
         "graphillion": GraphillionSolver()
     }
     return solvers[request.param]

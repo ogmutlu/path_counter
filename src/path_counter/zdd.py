@@ -1,3 +1,4 @@
+from functools import cache
 import matplotlib.pyplot as plt
 import rustworkx as rx
 from rustworkx.visualization import mpl_draw
@@ -111,6 +112,7 @@ class ZDD:
         return traverse(root, set())
         
     
+    @cache
     def count(self, root: ZDDNode) -> int:
         """Count the number of sets in the family represented by a ZDD."""
         def traverse(node):
