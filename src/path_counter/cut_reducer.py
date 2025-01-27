@@ -1,7 +1,7 @@
 import rustworkx as rx
 from path_counter.instance import Instance
 from path_counter.solver import Solver
-from path_counter.simple_reducer import SimpleReducer
+from path_counter.simple_reducer import SimpleReducer, SimpleWeightedReducer
 
 class CutReducer(Solver):
     """
@@ -33,10 +33,9 @@ class CutReducer(Solver):
 
         # Horrible cut, just solve the original instance
         if min(len(s_cut), len(t_cut)) < 5:
-            self.solver.solveLengths(instance)
+            return self.solver.solveLengths(instance)
 
-        print(f"Found cut and decomposed {instance.graph.num_nodes()}-node instance \
-                into two instances of {len(s_cut)} nodes and {len(t_cut)} nodes.")
+        print(f"Found cut and decomposed {instance.graph.num_nodes()}-node instance into two instances of {len(s_cut)} nodes and {len(t_cut)} nodes.")
 
         return self._solveCutInstances(instance, s_cut, t_cut, boundary)
 
@@ -155,12 +154,17 @@ class CutReducer(Solver):
         for boundary_node in boundary:
             s_instance = Instance(graph=s_graph, start=s_map[instance.start],
                                   target=s_map[boundary_node], max_length=instance.max_length)
+            print("S:", s_instance)
             t_instance = Instance(graph=t_graph, start=t_map[boundary_node],
                                   target=t_map[instance.target], max_length=instance.max_length)
+            print("T:", t_instance)
             s_lengths = []
             t_lengths = []
             is_poor_cut = min(len(s_cut), len(t_cut)) < 10
-            solver = SimpleReducer(self.solver)
+            if self.solver.is_weighted():
+                solver = SimpleWeightedReducer(self.solver)
+            else:
+                solver = SimpleReducer(self.solver)
             if cut_size == 2 and is_poor_cut:
                 # No hope of finding a good cut in the subgraphs
                 s_lengths = solver.solveLengths(s_instance)
@@ -176,6 +180,8 @@ class CutReducer(Solver):
                 t_lengths = self.solveLengths(t_instance)
             s_lengths.extend([0] * (len(total_paths) - len(s_lengths)))
             t_lengths.extend([0] * (len(total_paths) - len(t_lengths)))
+            print("S-instance:", s_lengths)
+            print("T-instance:", t_lengths)
 
             if boundary_node == instance.target:
                 for i in range(0, len(total_paths)):
@@ -192,14 +198,14 @@ class CutReducer(Solver):
         Returns the subgraph and a dictionary with
         dict[<node index in graph>] = <node index in subgraph>
         """
-        new = rx.PyGraph()
+        new = rx.PyGraph(multigraph=False)
         node_map = {}
         for n in nodes:
             new_node = new.add_node(graph[n])
             node_map[n] = new_node
         for u in nodes:
             for v in graph.neighbors(u):
-                if v in node_map and not new.has_edge(v, u):
+                if v in node_map and not new.has_edge(node_map[u], node_map[v]):
                     new.add_edge(node_map[u], node_map[v], graph.get_edge_data(u, v))
         return new, node_map
 

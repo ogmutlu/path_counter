@@ -1,8 +1,9 @@
 import copy
 import rustworkx as rx
+from rustworkx.visualization import graphviz_draw
 
 from path_counter.instance import Instance
-from path_counter.solver import Solver
+from path_counter.solver import Solver, WeightedSolver
 
 class SimpleReducer(Solver):
     """
@@ -13,6 +14,7 @@ class SimpleReducer(Solver):
     2) Prune parts of the graph that cannot be part
          of a path between s and t (i.e., parts behind an articulation point)
     3) Remove all vertices v such that shortest path from start to v + shortest path from v to target > k
+    4) Remove any edges between s and t and add 1 to the final result instead
     """
 
     def __init__(self, solver: Solver):
@@ -58,23 +60,17 @@ class SimpleReducer(Solver):
                             i += 1
                             continue
                         start = n
-                        k -= 1
+                        l = graph.get_edge_data(nodes[i], n)
+                        k -= (1 if l is None else l)
                     elif nodes[i] == target:
                         if n == start:
                             i += 1
                             continue
                         target = n
-                        k -= 1
+                        l = graph.get_edge_data(nodes[i], n)
+                        k -= (1 if l is None else l)
                     nodes.append(n)
                     graph.remove_node(nodes[i])
-                # TEMPORARY, PRODUCES INCORRECT RESULTS
-                #elif graph.degree(nodes[i]) == 2 \
-                #        and nodes[i] not in [start, target]:
-                #    [n1,n2] = graph.neighbors(nodes[i])
-                #    if not graph.has_edge(n1, n2):
-                #        #print(nodes[i], n1, n2)
-                #        graph.remove_node(nodes[i])
-                #        graph.add_edge(n1, n2, None)
             i += 1
 
         result = Instance(graph=graph, start=start,
@@ -90,13 +86,6 @@ class SimpleReducer(Solver):
         nodes = list(graph.node_indices())
         start = instance.start
         target = instance.target
-
-        def mark_path(dangling, path):
-            for node in reversed(path):
-                if dangling[node]:
-                    dangling[node] = False
-                else:
-                    break
 
         def find_articulation_points(current_node, parent, num):
             visited[current_node] = True
@@ -145,7 +134,7 @@ class SimpleReducer(Solver):
         target = instance.target
         k = instance.max_length
         unreachable = []
-        
+
         nodes = list(graph.node_indices())
         try:
             shortest_paths = rx.dijkstra_shortest_path_lengths(graph, start, lambda _: 1)
@@ -157,6 +146,50 @@ class SimpleReducer(Solver):
             if node not in [start, target] and shortest_paths[node] + shortest_paths_from_target[node] > k:
                 unreachable.append(node)
 
-        print(f"Pruned {len(unreachable)} unreachable nodes from graph.") 
+        print(f"Pruned {len(unreachable)} unreachable nodes from graph.")
         graph.remove_nodes_from(unreachable)
+
+class SimpleWeightedReducer(SimpleReducer, WeightedSolver):
+
+    def __init__(self, solver: WeightedSolver):
+        SimpleReducer.__init__(self, solver)
+        WeightedSolver.__init__(self)
+
+    def solve(self, instance: Instance) -> int:
+        inst = self.reduce(instance)
+        if inst.start not in inst.graph.node_indices():
+            return 0
+        return self.solver.solve(inst)
+
+    def solvePaths(self, instance: Instance) -> list[list[int]]:
+        inst = self.reduce(instance)
+        if inst.start not in inst.graph.node_indices():
+            return []
+        return self.solver.solvePaths(inst)
+
+    def solveLengths(self, instance: Instance) -> list[int]:
+        inst = self.reduce(instance)
+        if inst.start not in inst.graph.node_indices():
+            return [0] * inst.max_length
+        return self.solver.solveLengths(inst)
+
+    def reduce(self, instance):
+        inst = SimpleReducer.reduce(self, instance)
+        graph = inst.graph
+        start = inst.start
+        target = inst.target
+        deg_2_count = 0
+        for node in graph.node_indices():
+            if graph.degree(node) == 2 \
+                    and node not in [start, target]:
+                [n1, n2] = graph.neighbors(node)
+                if not graph.has_edge(n1, n2):
+                    w1 = graph.get_edge_data(n1, node)
+                    w2 = graph.get_edge_data(node, n2)
+                    l = (w1 if w1 is not None else 1) + (w2 if w2 is not None else 1)
+                    graph.add_edge(n1, n2, l)
+                    graph.remove_node(node)
+                    deg_2_count += 1
+        print(f"Contracted {deg_2_count} degree-2 vertices in graph.")
+        return inst
 

@@ -50,7 +50,7 @@ class Instance:
                         node_map[node] = graph.add_node(node)
 
                 # Add edge
-                graph.add_edge(node_map[node1], node_map[node2], None)
+                graph.add_edge(node_map[node1], node_map[node2], 1)
 
             if line.startswith("l"):
                 _, max_length = line.split()

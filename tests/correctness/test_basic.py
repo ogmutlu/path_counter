@@ -18,7 +18,7 @@ def test_single_node(solver):
 def test_single_edge(solver):
     g = rx.PyGraph()
     [u, v] = g.add_nodes_from([0, 1]);
-    g.add_edge(u, v, None)
+    g.add_edge(u, v, 1)
     inst = Instance(graph=g, start=u, target=v, max_length=1)
     assert solver.solve(inst) == 1
 
@@ -36,28 +36,28 @@ def test_fan(solver, n, expected):
     """
     g = rx.PyGraph()
     l = g.add_nodes_from(range(0, n + 2));
-    g.add_edges_from([(l[0], l[i], None) for i in range(1, n + 1)] + [(l[i], l[-1], None) for i in range(1, n + 1)])
+    g.add_edges_from([(l[0], l[i], 1) for i in range(1, n + 1)] + [(l[i], l[-1], None) for i in range(1, n + 1)])
     inst = Instance(graph=g, start=l[0], target=l[-1], max_length=2)
     assert solver.solve(inst) == expected
 
 def test_too_short(solver):
     g = rx.PyGraph()
     l = g.add_nodes_from(range(0, 3));
-    g.add_edges_from([(l[0], l[1], None), (l[1], l[2], None)])
+    g.add_edges_from([(l[0], l[1], 1), (l[1], l[2], None)])
     inst = Instance(graph=g, start=l[0], target=l[-1], max_length=1)
     assert solver.solve(inst) == 0
 
 def test_dead_ends(solver):
     g = rx.PyGraph()
     l = g.add_nodes_from(range(0, 10));
-    g.add_edges_from([(l[0], l[1], None), (l[1], l[2], None)])
-    g.add_edges_from([(l[0], l[i], None) for i in range(3, 10)])
+    g.add_edges_from([(l[0], l[1], 1), (l[1], l[2], None)])
+    g.add_edges_from([(l[0], l[i], 1) for i in range(3, 10)])
     inst = Instance(graph=g, start=l[0], target=l[2], max_length=2)
     assert solver.solve(inst) == 1
 
 def test_cycle(solver):
     g = rx.PyGraph()
     l = g.add_nodes_from(range(0, 10));
-    g.add_edges_from([(l[i], l[(i + 1) % 10], None) for i in range(0, 10)])
+    g.add_edges_from([(l[i], l[(i + 1) % 10], 1) for i in range(0, 10)])
     inst = Instance(graph=g, start=l[0], target=l[5], max_length=5)
     assert solver.solve(inst) == 2

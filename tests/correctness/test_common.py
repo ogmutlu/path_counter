@@ -74,7 +74,7 @@ def test_barbell(solver, n, m, k, expected):
 
 @pytest.mark.parametrize("r,c,k,expected", [(2, 2, 7, 6)])
 def test_hexagonal_lattice(solver, r, c, k, expected):
-    g = rx.generators.hexagonal_lattice_graph(r, c)
+    g = rx.generators.hexagonal_lattice_graph(r, c, multigraph=False)
     nodes = g.node_indices()
     inst = Instance(graph=g, start=nodes[0], target=nodes[-1], max_length=k)
     assert solver.solve(inst) == expected

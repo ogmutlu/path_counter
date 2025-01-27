@@ -13,7 +13,7 @@ class Solver:
         returning the total count.
         """
         #return len(self.solvePaths(instance))
-        #return sum(self.solveLengths(instance))
+        return sum(self.solveLengths(instance))
         raise NotImplementedError
 
     def solvePaths(self, instance: Instance) -> list[list[int]]:
@@ -28,3 +28,19 @@ class Solver:
         Count the number of paths of each length in an instance,
         returning a list of counts for each length starting at 1 up to the maximum.
         """
+        raise NotImplementedError
+
+    def is_weighted(self) -> bool:
+        return False
+
+class WeightedSolver(Solver):
+    """
+    Interface for solvers that support weighted edges,
+    where the weights represent the "virtual length" of an edge.
+    """
+
+    def __init__(self):
+        Solver.__init__(self)
+
+    def is_weighted(self) -> bool:
+        return True

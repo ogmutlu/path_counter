@@ -1,8 +1,8 @@
 import rustworkx as rx
 from path_counter.instance import Instance
-from path_counter.solver import Solver
+from path_counter.solver import WeightedSolver
 
-class DFSSolver(Solver):
+class DFSSolver(WeightedSolver):
 
     def solve(self, instance: Instance) -> int:
         return len(self.solvePaths(instance))
@@ -31,7 +31,10 @@ class DFSSolver(Solver):
                 return
 
             for neighbor in G.neighbors(current_node):
-                dfs(neighbor, target, visited, current_path, current_length + 1)
+                l = G.get_edge_data(current_node, neighbor)
+                if l is None:
+                    l = 1
+                dfs(neighbor, target, visited, current_path, current_length + l)
 
             current_path.pop()
             visited[current_node] = False
@@ -63,7 +66,10 @@ class DFSSolver(Solver):
                 return
 
             for neighbor in G.neighbors(current_node):
-                dfs(neighbor, target, visited, current_length + 1)
+                l = G.get_edge_data(current_node, neighbor)
+                if l is None:
+                    l = 1
+                dfs(neighbor, target, visited, current_length + l)
 
             visited[current_node] = False
 
