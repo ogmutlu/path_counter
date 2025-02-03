@@ -5,6 +5,27 @@ class EdgeOrderer:
 
     def order_edges(self, instance: Instance) -> list[tuple[int, int]]:
         raise NotImplementedError
+    
+    def measure_max_frontier_size(self, instance: Instance) -> int:
+        """Measure the maximum frontier size of the instance"""
+        edge_list = self.order_edges(instance)
+        m = len(edge_list)
+        forward_vertices = [set() for _ in range(m)]
+        backward_vertices = [set() for _ in range(m)]
+        
+        current = set()
+        for i, edge in enumerate(edge_list):
+            current.update(edge[:2])
+            forward_vertices[i] = current.copy()
+            
+        # Build backward cache
+        current = set()
+        for i in range(len(edge_list)-1, -1, -1):
+            current.update(edge_list[i][:2])
+            backward_vertices[i] = current.copy()
+        frontiers = []
+        frontiers[1:m] = [forward_vertices[i-1] & backward_vertices[i] for i in range(1, m)]
+        return max(len(frontier) for frontier in frontiers)
             
 
 class DefaultOrderer(EdgeOrderer): 
@@ -92,3 +113,24 @@ class PathDecompOrderer(EdgeOrderer):
 
     def order_edges(self, instance):
         return self.create_edge_ordering(instance.graph, instance.start, instance.target) 
+    
+class BFSOrderer(EdgeOrderer):
+    def order_edges(self, instance):
+        """Order edges based on BFS traversal."""
+        # Initialize variables
+        edges = []
+        visited = set()
+        queue = [instance.start]
+        visited.add(instance.start)
+
+        # BFS traversal
+        while queue:
+            current = queue.pop(0)
+            for neighbor in instance.graph.neighbors(current):
+                if (current, neighbor) not in edges and (neighbor, current) not in edges:
+                    edges.append((min(current, neighbor), max(current, neighbor)))
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    queue.append(neighbor)
+
+        return edges

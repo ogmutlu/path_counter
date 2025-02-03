@@ -1,20 +1,30 @@
 from path_counter.instance import Instance
 from path_counter.solver import WeightedSolver
 import numpy as np
+from path_counter.frontier_mate_array import ZDDConstruction as MateArrayConstruction
+from path_counter.frontier_mate_dict import ZDDConstruction as MateDictConstruction
 from path_counter.frontier import ZDDConstruction
 from path_counter.edge_orderer import EdgeOrderer
 from path_counter.edge_orderer import DefaultOrderer   
 from path_counter.edge_orderer import PathDecompOrderer
+from path_counter.edge_orderer import BFSOrderer
+import rustworkx as rx
 
 class FrontierSolver(WeightedSolver):
-    def __init__(self, orderer: EdgeOrderer = PathDecompOrderer()):
+    def __init__(self, orderer: EdgeOrderer = PathDecompOrderer(), optimized: str = None):
         self.orderer = orderer
+        self.optimized = optimized
 
     def solve(self, instance: Instance) -> int:
         edge_list = self.orderer.order_edges(instance)
         weighted_edge_list = [(u, v, instance.graph.get_edge_data(u, v)) for (u, v) in edge_list]
         #print(edge_list)
-        construction = ZDDConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
+        if self.optimized == "dict":
+            construction = MateDictConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
+        elif self.optimized == "array":
+            construction = MateArrayConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
+        else:
+            construction = ZDDConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
         root = construction.construct_zdd()
         zdd = construction.zdd
         return zdd.count(root)
@@ -42,3 +52,5 @@ class FrontierSolver(WeightedSolver):
                 lengths[len(path)-1] += 1
                 
         return lengths
+    
+

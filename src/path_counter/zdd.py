@@ -23,7 +23,7 @@ class ZDDNode:
             return "ONE"
         if self.var == 0 and self.lo is None and self.hi is None:
             return "ZERO"
-        return f"Node(var={self.var}, lo={self.lo.id}, hi={self.hi.id}, id={self.id})"
+        return f"Node(var={self.var}, lo={self.lo.var}, hi={self.hi.var}, id={self.id})"
         
     def __repr__(self):
          return self.__str__()
@@ -44,7 +44,7 @@ class ZDD:
         self.one = ZDDNode(var=-1)    # Terminal 1 node, represents the set containing the empty set
         self.zero.id = 0
         self.one.id = -1
-        self.nodes: dict[tuple[int, ZDDNode, ZDDNode], ZDDNode] = {}         # Node cache for unique table
+        self.nodes: dict[tuple[int, int, int], ZDDNode] = {}         # Node cache for unique table
         self.next_id = 1        # Counter for generating unique IDs
         
     def get_node(self, var:int, lo:ZDDNode, hi:ZDDNode) -> ZDDNode:

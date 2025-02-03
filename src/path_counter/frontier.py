@@ -59,8 +59,11 @@ def singleton(parts: List[Set[int]], v: int) -> bool:
 
 def union(parts: List[Set[int]], v: int, w: int):
     """Merge partitions containing v and w"""
-    v_part = next(p for p in parts if v in p)
-    w_part = next(p for p in parts if w in p)
+    try:
+        v_part = next(p for p in parts if v in p)
+        w_part = next(p for p in parts if w in p)
+    except StopIteration:
+        print(f"Vertex {v} or {w} not found in partitions, parts={parts}")
     if v_part != w_part:
         parts.remove(v_part)
         parts.remove(w_part)
@@ -98,7 +101,7 @@ class ZDDConstruction:
         self.s = s
         self.t = t
         self.m = len(self.edge_list)
-
+        
         # Cache for frontier computation
         self.frontiers = [set() for _ in range(self.m + 1)]
         self._init_vertex_caches()
@@ -109,13 +112,13 @@ class ZDDConstruction:
         
         current = set()
         for i, edge in enumerate(self.edge_list):
-            current.update(edge)
+            current.update(edge[:2])
             forward_vertices[i] = current.copy()
             
         # Build backward cache
         current = set()
         for i in range(len(self.edge_list)-1, -1, -1):
-            current.update(self.edge_list[i])
+            current.update(self.edge_list[i][:2])
             backward_vertices[i] = current.copy()
 
         self.frontiers[1:self.m] = [forward_vertices[i-1] & backward_vertices[i] for i in range(1, self.m)]
@@ -134,7 +137,8 @@ class ZDDConstruction:
         N[1].append(root)
 
         for i in range(1, self.m + 1):
-            print(f"Processing level {i}")
+            if i==1:
+                print(f"Processing level {i}")
             for current in N[i]:
                 for x in (0, 1):
                     new = self.make_new_node(current, i, x)
@@ -189,7 +193,7 @@ class ZDDConstruction:
                     return None
                 del new.deg[u]
                 new.comp = [{vertex for vertex in part if vertex != u} 
-                                for part in new.comp if part != {u}]
+                               for part in new.comp if part != {u}]
         # for u in (v, w):
         #     if u not in F:
         #         if new.deg[u] not in self.D(u):
@@ -227,6 +231,7 @@ class ZDDConstruction:
             if u not in F:
                 current.deg[u] = 0
                 current.comp.append({u})
+                #print(f"Adding {u} to comp")
 
         if x == 1:
             current.noe += weight if weight is not None else 1
@@ -262,6 +267,7 @@ class ZDDConstruction:
         for level in N[::-1]:
             for node_info in level:
                 old_node = node_info.zdd_node
+                #print(old_node)
                 
                 #if id(old_node) in node_map:
                 #    continue
@@ -286,7 +292,7 @@ class ZDDConstruction:
                 return node_map[id(level[0].zdd_node)]
         return zdd.zero
 
-# sample_graph = [(1,2), (1,3), (2,3), (2,4)] 
+# sample_graph = [(1,2,1), (1,3,1), (2,3,1), (2,4,1)] 
 # construction = ZDDConstruction(sample_graph, 1, 4, 3)
 # root = construction.construct_zdd()
 # zdd = construction.zdd
@@ -294,6 +300,15 @@ class ZDDConstruction:
 # draw_zdd(zdd, root)
 # print(construction.zdd.to_family(root))
 
+
+# inst = Instance(graph=rx.generators.generalized_petersen_graph(5, 2), start=1, target=4, max_length=10)
+# sample_graph = [(u, v, 1) for (u, v) in inst.graph.edge_list()]
+# construction = ZDDConstruction(sample_graph, 1, 4, 10)
+# root = construction.construct_zdd()
+# zdd = construction.zdd
+# print(zdd.count(root))
+# draw_zdd(zdd, root)
+# print(construction.zdd.to_family(root))
 
 # inst = Instance(file_path="./data/undirected/public/topologyzoo-k_o-12.col")
 # edge_list = list(inst.graph.edge_list())
