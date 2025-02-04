@@ -154,10 +154,8 @@ class CutReducer(Solver):
         for boundary_node in boundary:
             s_instance = Instance(graph=s_graph, start=s_map[instance.start],
                                   target=s_map[boundary_node], max_length=instance.max_length)
-            print("S:", s_instance)
             t_instance = Instance(graph=t_graph, start=t_map[boundary_node],
                                   target=t_map[instance.target], max_length=instance.max_length)
-            print("T:", t_instance)
             s_lengths = []
             t_lengths = []
             is_poor_cut = min(len(s_cut), len(t_cut)) < 10
@@ -180,8 +178,6 @@ class CutReducer(Solver):
                 t_lengths = self.solveLengths(t_instance)
             s_lengths.extend([0] * (len(total_paths) - len(s_lengths)))
             t_lengths.extend([0] * (len(total_paths) - len(t_lengths)))
-            print("S-instance:", s_lengths)
-            print("T-instance:", t_lengths)
 
             if boundary_node == instance.target:
                 for i in range(0, len(total_paths)):
