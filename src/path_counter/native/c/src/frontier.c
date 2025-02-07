@@ -1,0 +1,351 @@
+#include "../include/frontier.h"
+
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "../include/bdd.h"
+#include "../include/hash.h"
+
+typedef struct
+{
+	uint16_t added[2];
+	uint16_t removed[2];
+} FrontierDiff;
+
+static inline uint16_t normalize_vertices(
+    Edge* edge_list, uint32_t edge_count, uint16_t* start, uint16_t* target);
+
+static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_count,
+    uint16_t vertex_count, uint16_t** frontier_map, FrontierDiff** frontier_diffs);
+
+static inline int adjust_frontier(uint16_t* mate, uint16_t* frontier_map, FrontierDiff* diff);
+
+static inline uint16_t find_set_bits(uint64_t bitmap, uint16_t* indices, uint16_t index_offset);
+
+uint64_t count_paths(
+    Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target, uint16_t max_length)
+{
+	if (edge_count == 0)
+		return 0;
+
+	uint16_t vertex_count = normalize_vertices(edge_list, edge_count, &start, &target);
+	uint16_t* frontier_map;
+	FrontierDiff* frontier_diffs;
+	uint16_t mate_length = create_frontier_mapping(
+	    edge_list, edge_count, vertex_count, &frontier_map, &frontier_diffs);
+
+	HashTable* current_table = new_hash(mate_length);
+	HashTable* prev_table = new_hash(mate_length);
+	uint16_t* mate_tmp = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
+	mate_tmp[0] = 1;
+	mate_tmp[1] = 0;
+	for (uint16_t i = 2; i < mate_length; ++i)
+		mate_tmp[i] = i;
+
+	BDDNode* root = insert_hash(prev_table, mate_tmp, 0);
+	root->ref_count = 1;
+
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		HashIterator* iter = begin_hash_iter(prev_table);
+		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
+		{
+			uint16_t edge_count = node->edge_count;
+			memcpy(mate_tmp, node->mate, mate_length * sizeof(uint16_t));
+			if (!adjust_frontier(mate_tmp, frontier_map, &frontier_diffs[i]))
+				continue;
+
+			node->lo = insert_hash(current_table, mate_tmp, edge_count);
+			node->lo->ref_count += 1;
+
+			if (edge_count + edge_list[i].weight > max_length)
+				continue;
+			uint16_t u = frontier_map[edge_list[i].u];
+			uint16_t v = frontier_map[edge_list[i].v];
+			if (mate_tmp[u] == UINT16_MAX || mate_tmp[v] == UINT16_MAX)
+				continue;
+			else if (mate_tmp[u] == v && mate_tmp[v] == u)
+			{
+				int invalid = 0;
+				for (uint16_t i = 0; i < mate_length; ++i)
+				{
+					if (i != u && i != v && mate_tmp[i] != UINT16_MAX && mate_tmp[i] != i)
+					{
+						invalid = 1;
+						break;
+					}
+				}
+				if (invalid)
+					continue;
+				node->hi = BDD_ONE;
+			}
+			else
+			{
+				uint16_t u_end = mate_tmp[u];
+				uint16_t v_end = mate_tmp[v];
+				mate_tmp[u] = UINT16_MAX;
+				mate_tmp[v] = UINT16_MAX;
+				mate_tmp[u_end] = v_end;
+				mate_tmp[v_end] = u_end;
+				edge_count += edge_list[i].weight;
+				node->hi = insert_hash(current_table, mate_tmp, edge_count);
+				node->hi->ref_count += 1;
+			}
+		}
+		free(iter);
+		clear_hash(prev_table);
+		HashTable* tmp = prev_table;
+		prev_table = current_table;
+		current_table = tmp;
+	}
+
+	free(mate_tmp);
+	free_hash(prev_table);
+	free_hash(current_table);
+	return count_and_free(root);
+}
+
+/**
+ * Map vertices into range [0,...,n - 1] with [start, target] == [0, 1].
+ */
+static inline uint16_t normalize_vertices(
+    Edge* edge_list, uint32_t edge_count, uint16_t* start, uint16_t* target)
+{
+	uint16_t vertex_count = 2;
+	uint16_t max_vertex_number = 0;
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		if (edge_list[i].u > max_vertex_number)
+			max_vertex_number = edge_list[i].u;
+		if (edge_list[i].v > max_vertex_number)
+			max_vertex_number = edge_list[i].v;
+	}
+	uint16_t* vertex_map = (uint16_t*)calloc(max_vertex_number + 1, sizeof(uint16_t));
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		if (edge_list[i].u == *start)
+			edge_list[i].u = 0;
+		else if (edge_list[i].u == *target)
+			edge_list[i].u = 1;
+		else
+		{
+			if (vertex_map[edge_list[i].u] == 0)
+				vertex_map[edge_list[i].u] = vertex_count++;
+			edge_list[i].u = vertex_map[edge_list[i].u];
+		}
+
+		if (edge_list[i].v == *start)
+			edge_list[i].v = 0;
+		else if (edge_list[i].v == *target)
+			edge_list[i].v = 1;
+		else
+		{
+			if (vertex_map[edge_list[i].v] == 0)
+				vertex_map[edge_list[i].v] = vertex_count++;
+			edge_list[i].v = vertex_map[edge_list[i].v];
+		}
+	}
+	*start = 0;
+	*target = 1;
+
+	free(vertex_map);
+	return vertex_count;
+}
+
+/**
+ * Determine frontiers and map vertices to mate-array indices accordingly.
+ *
+ * \return The maximum size of a frontier
+ */
+static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_count,
+    uint16_t vertex_count, uint16_t** frontier_map, FrontierDiff** frontier_diffs)
+{
+	uint16_t bitmap_length = vertex_count / 64 + 1;
+	uint64_t* past_vertices = (uint64_t*)malloc(sizeof(uint64_t) * bitmap_length * edge_count);
+	uint64_t* future_vertices = (uint64_t*)malloc(sizeof(uint64_t) * bitmap_length * edge_count);
+	uint64_t* frontier_vertices = (uint64_t*)malloc(sizeof(uint64_t) * bitmap_length * edge_count);
+	memset(past_vertices, 0, sizeof(uint64_t) * bitmap_length);
+	memset(&future_vertices[(edge_count - 1) * bitmap_length], 0, sizeof(uint64_t) * bitmap_length);
+
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		if (i > 0)
+		{
+			memcpy(&past_vertices[i * bitmap_length], &past_vertices[(i - 1) * bitmap_length],
+			    sizeof(uint64_t) * bitmap_length);
+		}
+		past_vertices[i * bitmap_length + (edge_list[i].u / 64)] |= 1 << (edge_list[i].u & 63);
+		past_vertices[i * bitmap_length + (edge_list[i].v / 64)] |= 1 << (edge_list[i].v & 63);
+	}
+
+	for (size_t i = edge_count - 1; i < edge_count; --i)
+	{
+		if (i < edge_count - 1)
+		{
+			memcpy(&future_vertices[i * bitmap_length], &future_vertices[(i + 1) * bitmap_length],
+			    sizeof(uint64_t) * bitmap_length);
+		}
+		future_vertices[i * bitmap_length + (edge_list[i].u / 64)] |= 1 << (edge_list[i].u & 63);
+		future_vertices[i * bitmap_length + (edge_list[i].v / 64)] |= 1 << (edge_list[i].v & 63);
+	}
+
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		// Slightly different from the usual frontier definition -
+		// ensures that the current edge's vertices as well as
+		// the start and target are always included in the frontier.
+		for (size_t b = 0; b < bitmap_length; ++b)
+		{
+			frontier_vertices[i * bitmap_length + b]
+			    = past_vertices[i * bitmap_length + b] & future_vertices[i * bitmap_length + b];
+		}
+		frontier_vertices[i * bitmap_length] |= 0b11;
+	}
+
+	uint16_t max_frontier_size = 0;
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		uint16_t current_frontier_size = 0;
+		for (uint32_t b = 0; b < bitmap_length; ++b)
+		{
+			current_frontier_size += __builtin_popcountll(frontier_vertices[i * bitmap_length + b]);
+		}
+		if (current_frontier_size > max_frontier_size)
+			max_frontier_size = current_frontier_size;
+	}
+
+	uint16_t* first_frontier_vertices = (uint16_t*)malloc(sizeof(uint16_t) * max_frontier_size);
+	uint16_t next_index = 0;
+	for (size_t b = 0; b < bitmap_length; ++b)
+	{
+		next_index
+		    += find_set_bits(frontier_vertices[b], first_frontier_vertices + next_index, b * 64);
+	}
+
+	*frontier_diffs = (FrontierDiff*)malloc(sizeof(FrontierDiff) * edge_count);
+	for (size_t i = 1; i < edge_count; ++i)
+	{
+		memset(*frontier_diffs + i, 0, sizeof(FrontierDiff));
+		uint64_t* new_frontier = frontier_vertices + (i * bitmap_length);
+		uint64_t* old_frontier = frontier_vertices + ((i - 1) * bitmap_length);
+		uint16_t add_index = 0;
+		uint16_t removed_index = 0;
+		for (size_t b = 0; b < bitmap_length; ++b)
+		{
+			uint64_t added = (new_frontier[b] | old_frontier[b]) - old_frontier[b];
+			add_index += find_set_bits(added, (*frontier_diffs + i)->added + add_index, b * 64);
+
+			uint64_t removed = (new_frontier[b] | old_frontier[b]) - new_frontier[b];
+			removed_index
+			    += find_set_bits(removed, (*frontier_diffs + i)->removed + removed_index, b * 64);
+		}
+	}
+
+	*frontier_map = (uint16_t*)malloc(sizeof(uint16_t) * vertex_count);
+	uint16_t* free_indices = (uint16_t*)malloc(sizeof(uint16_t) * max_frontier_size);
+	for (size_t i = 0; i < max_frontier_size; ++i)
+		free_indices[i] = i;
+	size_t start_of_free = 0;
+
+	for (size_t i = 0; i < next_index; ++i)
+		(*frontier_map)[first_frontier_vertices[i]] = free_indices[start_of_free++];
+
+	for (size_t i = 1; i < edge_count; ++i)
+	{
+		for (size_t j = 0; j < 2; ++j)
+		{
+			if ((*frontier_diffs)[i].removed[j] > 0)
+				free_indices[--start_of_free] = (*frontier_map)[(*frontier_diffs)[i].removed[j]];
+		}
+
+		for (size_t j = 0; j < 2; ++j)
+		{
+			if ((*frontier_diffs)[i].added[j] > 0)
+				(*frontier_map)[(*frontier_diffs)[i].added[j]] = free_indices[start_of_free++];
+		}
+	}
+
+	free(past_vertices);
+	free(future_vertices);
+	free(frontier_vertices);
+	free(first_frontier_vertices);
+	free(free_indices);
+
+	return max_frontier_size;
+}
+
+static inline uint16_t find_set_bits(uint64_t bitmap, uint16_t* indices, uint16_t index_offset)
+{
+	if (bitmap == 0)
+		return 0;
+
+	uint16_t* ptr = indices;
+	for (uint16_t i = 0; i < 64; ++i)
+	{
+		if (bitmap & 1)
+			*(ptr++) = i + index_offset;
+		bitmap >>= 1;
+	}
+
+	return ptr - indices;
+}
+
+static inline int adjust_frontier(uint16_t* mate, uint16_t* frontier_map, FrontierDiff* diff)
+{
+	for (size_t j = 0; j < 2; ++j)
+	{
+		if (diff->removed[j] != 0)
+		{
+			uint16_t rem = frontier_map[diff->removed[j]];
+			if (mate[rem] != UINT16_MAX && mate[rem] != rem)
+				return 0;
+			mate[rem] = rem;
+		}
+	}
+	return 1;
+}
+
+int main(int argc, char** argv)
+{
+	Edge test_graph[] = {
+		{ 0, 1, 1 },
+		{ 1, 2, 1 },
+		{ 1, 4, 1 },
+		{ 1, 5, 1 },
+		{ 2, 3, 1 },
+		{ 3, 7, 1 },
+		{ 4, 6, 1 },
+		{ 5, 6, 1 },
+		{ 6, 7, 1 },
+	};
+	uint32_t cnt = sizeof(test_graph) / sizeof(Edge);
+	uint16_t start = 7;
+	uint16_t target = 0;
+	uint64_t path_count = count_paths(test_graph, cnt, start, target, 10);
+	printf("Path count: %lu\n", path_count);
+	//uint16_t vcnt = normalize_vertices(test_graph, cnt, &start, &target);
+	//for (size_t i = 0; i < cnt; ++i)
+	//{
+	//	printf("Edge: %i -- %i\n", test_graph[i].u, test_graph[i].v);
+	//}
+	//uint16_t* frontier_map;
+	//FrontierDiff* frontier_diffs;
+	//uint16_t max_frontier_size
+	//    = create_frontier_mapping(test_graph, cnt, vcnt, &frontier_map, &frontier_diffs);
+	//printf("Maximum frontier size: %i\n", max_frontier_size);
+	//for (size_t i = 0; i < cnt; ++i)
+	//{
+	//	printf("Edge: %i -- %i\n", test_graph[i].u, test_graph[i].v);
+	//	printf("Added frontier vertices: %i, %i\n", frontier_diffs[i].added[0],
+	//	    frontier_diffs[i].added[1]);
+	//	printf("Removed frontier vertices: %i, %i\n", frontier_diffs[i].removed[0],
+	//	    frontier_diffs[i].removed[1]);
+	//}
+
+	//for (size_t i = 0; i < vcnt; ++i)
+	//{
+	//	printf("Vertex mapping: %i -> %i\n", (uint16_t)i, frontier_map[i]);
+	//}
+}

@@ -8,3 +8,5 @@ pytest-benchmark
 pytest-randomly
 pandas
 ipython
+cython
+setuptools
