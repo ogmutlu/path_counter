@@ -10,7 +10,7 @@ typedef struct {
   uint16_t weight;
 } Edge;
 
-uint64_t count_paths(Edge *edge_list, uint32_t edge_count, uint16_t start,
+unsigned __int128 count_paths(Edge *edge_list, uint32_t edge_count, uint16_t start,
                      uint16_t target, uint16_t max_length);
 
 #endif /* end of include guard:  FRONTIER_H */

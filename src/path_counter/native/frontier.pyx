@@ -1,3 +1,4 @@
+# cython: language_level = 3
 # distutils: sources = c/src/frontier.c c/src/bdd.c c/src/hash.c
 # distutils: include_dirs = c/include/
 
@@ -7,7 +8,7 @@ from libc.stdlib cimport malloc, free
 
 from path_counter.instance import Instance
 from path_counter.solver import WeightedSolver
-from path_counter.edge_orderer import PathDecompOrderer
+from path_counter.edge_orderer import EdgeOrderer, BFSOrderer, PathDecompOrderer
 import rustworkx as rx
 
 class NativeFrontierSolver(WeightedSolver):
@@ -31,4 +32,5 @@ class NativeFrontierSolver(WeightedSolver):
 
         result = count_paths(c_edge_list, len(weighted_edge_list), instance.start, instance.target, instance.max_length)
         free(c_edge_list)
+        print(result)
         return result
