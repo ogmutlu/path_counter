@@ -5,8 +5,9 @@
 #include <string.h>
 #include <stdio.h>
 
-#define INITIAL_SIZE_POWER 3
-#define RESIZE_THRESHOLD 0.6f
+#define INITIAL_SIZE_POWER 6
+#define UPSIZE_THRESHOLD 0.6f
+#define DOWNSIZE_THRESHOLD 0.1f
 
 struct _HashEntry
 {
@@ -69,8 +70,6 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate)
 		if (h == table->table[i].hash)
 		{
 			if (!memcmp(mate, table->table[i].node->mate, sizeof(uint16_t) * table->mate_length))
-			//if (edge_count == table->table[i].node->edge_count
-			//    && !memcmp(mate, table->table[i].node->mate, sizeof(uint16_t) * table->mate_length))
 			{
 				++table->detected_duplicates;
 				return table->table[i].node;
@@ -85,7 +84,6 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate)
 
 	BDDNode* node = (BDDNode*)malloc(sizeof(BDDNode));
 	uint16_t* bdd_mate = (uint16_t*)malloc(table->mate_length * sizeof(uint16_t));
-	//node->edge_count = edge_count;
 	node->mate = bdd_mate;
 	memcpy(node->mate, mate, table->mate_length * sizeof(uint16_t));
 	node->ref_count = 0;
@@ -99,7 +97,7 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate)
 	table->table[i].hash = h;
 	table->table[i].node = node;
 
-	if ((float)table->entry_count / table->table_size > RESIZE_THRESHOLD)
+	if (table->entry_count > UPSIZE_THRESHOLD * table->table_size)
 		resize_hash(table);
 
 	return node;
@@ -129,6 +127,12 @@ BDDNode* next_hash_iter(HashIterator* iter)
 
 void clear_hash(HashTable* table)
 {
+	// XXX Needs benchmarking, tenuous speedup
+	//if (table->entry_count < DOWNSIZE_THRESHOLD * table->table_size)
+	//{
+	//	table->table_size /= 2;
+	//	--table->table_size_power;
+	//}
 	table->entry_count = 0;
 	memset(table->table, 0, sizeof(struct _HashEntry) * table->table_size);
 }
@@ -169,26 +173,18 @@ static inline uint64_t hash(HashTable* table, uint16_t* mate)
 			switch (table->mate_remainder)
 			{
 			case 0:
-				//key = edge_count;
 				key = *mate_stride;
 				break;
 			case 1:
-				//key = edge_count + (*mate_end << 16);
 				key = (uint64_t)*mate_end << 16;
 				break;
 			case 2:
-				//key = edge_count + ((uint64_t)*mate_end << 16) + ((uint64_t)*(mate_end + 1) << 32);
 				key = (uint64_t)*mate_end + ((uint64_t)*(mate_end + 1) << 16);
 				break;
 			case 3:
-				//key = edge_count + ((uint64_t)*mate_end << 16) + ((uint64_t)*(mate_end + 1) << 32)
-				//    + ((uint64_t)*(mate_end + 2) << 48);
 				key = ((uint64_t)*mate_end) + ((uint64_t)*(mate_end + 1) << 16)
 				    + ((uint64_t)*(mate_end + 2) << 32);
 				break;
-			default:
-				// _Should_ never happen
-				key = 0;
 			}
 		}
 		else

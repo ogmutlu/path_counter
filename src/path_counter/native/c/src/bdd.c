@@ -23,11 +23,11 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 		return 0;
 	}
 
+	root->ref_count -= 1;
 	// This should already be caught in the construction process
 	if (root->min_edges > max_length)
 		return 0;
 
-	root->ref_count -= 1;
 	if (root->path_count != UNVISITED)
 		return root->path_count;
 
@@ -120,6 +120,7 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 
 unsigned __int128 count_and_free_all(BDDNode* root)
 {
+	//static char* empty = "";
 	if (root == BDD_ONE)
 	{
 		//printf("%*sONE\n", indent, empty);
@@ -133,6 +134,13 @@ unsigned __int128 count_and_free_all(BDDNode* root)
 
 	root->ref_count -= 1;
 	unsigned __int128 count;
+	//printf("%*s%p (%u, %u, %u) -> %p, %p\n", indent, empty, root, root->min_edges, root->max_edges, root->edge_length, root->lo, root->hi);
+	//printf("%*sM: [", indent, empty);
+	//for (size_t i = 0; i < 4; ++i)
+	//{
+	//	printf("%u, ", root->mate[i]);
+	//}
+	//printf("\n");
 	if (root->path_count != UNVISITED)
 	{
 		count = *(unsigned __int128*)&root->path_count;
@@ -142,6 +150,7 @@ unsigned __int128 count_and_free_all(BDDNode* root)
 		count = count_and_free_all(root->lo) + count_and_free_all(root->hi);
 		*(unsigned __int128*)&root->path_count = count;
 	}
+	//printf("%*s-> %lu\n", indent, empty, (uint64_t)count);
 	if (root->ref_count <= 0)
 		free(root);
 	return count;
