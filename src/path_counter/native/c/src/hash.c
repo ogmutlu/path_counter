@@ -60,7 +60,7 @@ HashTable* new_hash(size_t mate_length)
 	return table;
 }
 
-BDDNode* insert_hash(HashTable* table, uint16_t* mate)
+BDDNode* insert_hash(HashTable* table, uint16_t* mate, char* duplicate)
 {
 	uint64_t h = hash(table, mate);
 	size_t i = h;
@@ -72,6 +72,7 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate)
 			if (!memcmp(mate, table->table[i].node->mate, sizeof(uint16_t) * table->mate_length))
 			{
 				++table->detected_duplicates;
+				*duplicate = 1;
 				return table->table[i].node;
 			}
 		}
@@ -83,14 +84,10 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate)
 	// Inserting entry.
 
 	BDDNode* node = (BDDNode*)malloc(sizeof(BDDNode));
-	uint16_t* bdd_mate = (uint16_t*)malloc(table->mate_length * sizeof(uint16_t));
-	node->mate = bdd_mate;
-	memcpy(node->mate, mate, table->mate_length * sizeof(uint16_t));
+	node->mate = mate;
 	node->ref_count = 0;
-	node->path_counts = NULL;
 	node->path_count = UINT64_MAX;
 	node->hi = BDD_ZERO;
-	node->lo = BDD_ZERO;
 	node->min_edges = UINT16_MAX;
 	node->max_edges = 0;
 	++table->entry_count;
@@ -100,6 +97,7 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate)
 	if (table->entry_count > UPSIZE_THRESHOLD * table->table_size)
 		resize_hash(table);
 
+	*duplicate = 0;
 	return node;
 }
 
@@ -185,6 +183,8 @@ static inline uint64_t hash(HashTable* table, uint16_t* mate)
 				key = ((uint64_t)*mate_end) + ((uint64_t)*(mate_end + 1) << 16)
 				    + ((uint64_t)*(mate_end + 2) << 32);
 				break;
+			default:
+				key = 0;
 			}
 		}
 		else

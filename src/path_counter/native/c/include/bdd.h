@@ -6,10 +6,15 @@
 
 typedef struct BDDNode
 {
-	struct BDDNode *lo, *hi;
+	union
+	{
+		struct BDDNode *lo;
+		uint64_t *path_counts;
+		uint16_t *mate;
+	};
 	uint64_t path_count;
-	uint64_t *path_counts;
-	uint16_t *mate;
+	struct BDDNode *hi;
+
 	uint16_t edge_length;
 	uint16_t max_edges;
 	uint16_t min_edges;

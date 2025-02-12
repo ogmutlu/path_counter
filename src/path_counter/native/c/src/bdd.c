@@ -32,11 +32,13 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 		return root->path_count;
 
 	//printf("%*s%p (%u, %u, %u) -> %p, %p\n", indent, empty, root, root->min_edges, root->max_edges, root->edge_length, root->lo, root->hi);
-	bigint lo_result = count_and_free(root->lo, max_length);
-	bigint hi_result = count_and_free(root->hi, max_length);
+	BDDNode *lo = root->lo;
+	BDDNode *hi = root->hi;
+	bigint lo_result = count_and_free(lo, max_length);
+	bigint hi_result = count_and_free(hi, max_length);
 	int use_array = (root->max_edges > root->min_edges)
 	    && ((lo_result == CHECK_ARRAY) || (hi_result == CHECK_ARRAY)
-	        || (root->hi == BDD_ONE && root->max_edges + root->edge_length > max_length));
+	        || (hi == BDD_ONE && root->max_edges + root->edge_length > max_length));
 
 	if (use_array)
 	{
@@ -45,7 +47,7 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 		if (lo_result == CHECK_ARRAY)
 		{
 			memcpy(root->path_counts,
-			    root->lo->path_counts + (root->lo->max_edges - root->max_edges),
+			    lo->path_counts + (lo->max_edges - root->max_edges),
 			    (root->max_edges - root->min_edges + 1) * sizeof(uint64_t));
 		}
 		else if (lo_result > 0)
@@ -57,13 +59,13 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 		{
 			for (size_t i = 0; i < root->max_edges - root->min_edges + 1u; ++i)
 			{
-				root->path_counts[i] += root->hi->path_counts[i + root->hi->max_edges
+				root->path_counts[i] += hi->path_counts[i + hi->max_edges
 				    - root->max_edges - root->edge_length];
 			}
 		}
 		else if (hi_result > 0)
 		{
-			if (root->hi == BDD_ONE && root->max_edges + root->edge_length > max_length)
+			if (hi == BDD_ONE && root->max_edges + root->edge_length > max_length)
 			{
 				for (size_t i = root->max_edges + root->edge_length - max_length;
 				    i < root->max_edges - root->min_edges + 1u; ++i)
@@ -81,41 +83,27 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 	else
 	{
 		root->path_count = lo_result == CHECK_ARRAY
-		    ? root->lo->path_counts[root->lo->max_edges - root->min_edges]
+		    ? lo->path_counts[lo->max_edges - root->min_edges]
 		    : lo_result;
 		root->path_count += hi_result == CHECK_ARRAY
-		    ? root->hi->path_counts[root->hi->max_edges - root->min_edges - root->edge_length]
+		    ? hi->path_counts[hi->max_edges - root->min_edges - root->edge_length]
 		    : hi_result;
+		root->path_counts = NULL;
 	}
 
-	if (root->lo != BDD_ZERO && root->lo->ref_count == 0)
+	if (lo != BDD_ZERO && lo->ref_count == 0)
 	{
-		free(root->lo->path_counts);
-		free(root->lo);
+		free(lo->path_counts);
+		free(lo);
 	}
-	if (root->hi != BDD_ZERO && root->hi != BDD_ONE && root->hi->ref_count == 0)
+	if (hi != BDD_ZERO && hi != BDD_ONE && hi->ref_count == 0)
 	{
-		free(root->hi->path_counts);
-		free(root->hi);
+		free(hi->path_counts);
+		free(hi);
 	}
 
 	//printf("%*s-> %lu\n", indent, empty, root->path_count);
 	return root->path_count;
-	// unsigned __int128 count;
-	// if (root->path_count != UINT64_MAX)
-	//{
-	//	count = *(unsigned __int128*)&root->path_count;
-	// }
-	// else
-	//{
-	//	count = count_and_free(root->lo, max_length) + count_and_free(root->hi, max_length);
-	//	*(unsigned __int128*)&root->path_count = count;
-	// }
-	// if (root->ref_count <= 1)
-	//	free(root);
-	// else
-	//	root->ref_count -= 1;
-	// return count;
 }
 
 unsigned __int128 count_and_free_all(BDDNode* root)
@@ -143,12 +131,14 @@ unsigned __int128 count_and_free_all(BDDNode* root)
 	//printf("\n");
 	if (root->path_count != UNVISITED)
 	{
-		count = *(unsigned __int128*)&root->path_count;
+		//count = *(unsigned __int128*)&root->path_count;
+		count = root->path_count;
 	}
 	else
 	{
 		count = count_and_free_all(root->lo) + count_and_free_all(root->hi);
-		*(unsigned __int128*)&root->path_count = count;
+		//*(unsigned __int128*)&root->path_count = count;
+		root->path_count = count;
 	}
 	//printf("%*s-> %lu\n", indent, empty, (uint64_t)count);
 	if (root->ref_count <= 0)

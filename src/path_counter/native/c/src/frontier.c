@@ -11,9 +11,14 @@
 
 #define PATH_MIDDLE (UINT16_MAX)
 #define UNPAIRED_TERMINAL (UINT16_MAX - 1)
+
 #define START_TERMINAL (1)
 #define TARGET_TERMINAL (2)
 #define BOTH_TERMINALS (3)
+
+#define NO_HI (0)
+#define HI_NODE (1)
+#define HI_ONE (2)
 
 typedef struct
 {
@@ -29,6 +34,8 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 static inline int adjust_frontier(uint16_t* mate, uint16_t mate_length, uint16_t* frontier_map,
     FrontierDiff* diff, char previously_seen_terminals);
 static inline uint16_t find_set_bits(uint64_t bitmap, uint16_t* indices, uint16_t index_offset);
+static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t* mate,
+    uint16_t mate_length, Edge edge, uint16_t max_length, char seen_terminals);
 
 unsigned __int128 count_paths(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target, uint16_t max_length)
@@ -42,11 +49,11 @@ unsigned __int128 count_paths(
 	uint16_t initial_terminals_bitmap = 0;
 	uint16_t mate_length = create_frontier_mapping(edge_list, edge_count, vertex_count,
 	    &frontier_map, &frontier_diffs, &initial_terminals_bitmap);
-	//printf("Start: %u, Target: %u\n", start, target);
-	//for (size_t i = 0; i < edge_count; ++i)
+	// printf("Start: %u, Target: %u\n", start, target);
+	// for (size_t i = 0; i < edge_count; ++i)
 	//{
 	//	printf("Edge %lu: %u -- %u (%u)\n", i, edge_list[i].u, edge_list[i].v, edge_list[i].weight);
-	//}
+	// }
 	printf("Maximum frontier size: %i\n", mate_length);
 
 	HashTable* current_table = new_hash(mate_length);
@@ -55,6 +62,7 @@ unsigned __int128 count_paths(
 	for (uint16_t i = 0; i < mate_length; ++i)
 		mate_tmp[i] = i;
 	char seen_terminals = 0;
+	char duplicate = 0;
 	switch (initial_terminals_bitmap)
 	{
 	case START_TERMINAL:
@@ -74,7 +82,7 @@ unsigned __int128 count_paths(
 	// mate_tmp[0] = 1;
 	// mate_tmp[1] = 0;
 
-	BDDNode* root = insert_hash(prev_table, mate_tmp);
+	BDDNode* root = insert_hash(prev_table, mate_tmp, &duplicate);
 	root->ref_count = 1;
 	root->min_edges = 0;
 	root->max_edges = 0;
@@ -92,59 +100,62 @@ unsigned __int128 count_paths(
 		HashIterator* iter = begin_hash_iter(prev_table);
 		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
 		{
-			memcpy(mate_tmp, node->mate, mate_length * sizeof(uint16_t));
-			free(node->mate);
-			if (!adjust_frontier(
-			        mate_tmp, mate_length, frontier_map, &frontier_diffs[i], previously_seen_terminals))
-				continue;
-
-			node->lo = insert_hash(current_table, mate_tmp);
-			node->lo->ref_count += 1;
-			node->lo->min_edges = fast_min(node->lo->min_edges, node->min_edges);
-			node->lo->max_edges = fast_max(node->lo->max_edges, node->max_edges);
-
-			if (node->min_edges + edge_list[i].weight > max_length)
-				continue;
-			node->edge_length = edge_list[i].weight;
-			uint16_t u = frontier_map[edge_list[i].u];
-			uint16_t v = frontier_map[edge_list[i].v];
-			if (mate_tmp[u] == PATH_MIDDLE || mate_tmp[v] == PATH_MIDDLE)
-				continue;
-			else if (mate_tmp[u] == v && mate_tmp[v] == u)
+			mate_tmp = node->mate;
+			if (!adjust_frontier(mate_tmp, mate_length, frontier_map, &frontier_diffs[i],
+			        previously_seen_terminals))
 			{
-				if (seen_terminals < 2)
-					continue;
+				node->lo = BDD_ZERO;
+				free(mate_tmp);
+				continue;
+			}
+			node->edge_length = edge_list[i].weight;
 
-				int invalid = 0;
-				for (uint16_t i = 0; i < mate_length; ++i)
-				{
-					if (i != u && i != v && mate_tmp[i] != PATH_MIDDLE && mate_tmp[i] != i)
-					{
-						invalid = 1;
-						break;
-					}
-				}
-				if (invalid)
-					continue;
-				node->hi = BDD_ONE;
-				longest_path = fast_max(longest_path, node->max_edges + edge_list[i].weight);
+			if (i < edge_count - 1)
+			{
+				node->lo = insert_hash(current_table, mate_tmp, &duplicate);
+				node->lo->ref_count += 1;
+				node->lo->min_edges = fast_min(node->lo->min_edges, node->min_edges);
+				node->lo->max_edges = fast_max(node->lo->max_edges, node->max_edges);
 			}
 			else
 			{
-				uint16_t u_end = mate_tmp[u];
-				uint16_t v_end = mate_tmp[v];
-				mate_tmp[u] = PATH_MIDDLE;
-				mate_tmp[v] = PATH_MIDDLE;
-				if (u_end == UNPAIRED_TERMINAL)
-					mate_tmp[v_end] = UNPAIRED_TERMINAL;
-				else if (v_end == UNPAIRED_TERMINAL)
-					mate_tmp[u_end] = UNPAIRED_TERMINAL;
+				node->lo = BDD_ZERO;
+			}
+
+			char hi = valid_hi_node(frontier_map, node, mate_tmp, mate_length, edge_list[i],
+			    max_length, seen_terminals);
+			if (hi == HI_ONE)
+			{
+				node->hi = BDD_ONE;
+				longest_path = fast_max(longest_path, node->max_edges + edge_list[i].weight);
+			}
+			else if (hi == HI_NODE && i < edge_count - 1)
+			{
+				uint16_t *hi_mate;
+				if (duplicate)
+					hi_mate = mate_tmp;
 				else
 				{
-					mate_tmp[u_end] = v_end;
-					mate_tmp[v_end] = u_end;
+					hi_mate = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
+					memcpy(hi_mate, mate_tmp, mate_length * sizeof(uint16_t));
+					mate_tmp = hi_mate;
 				}
-				node->hi = insert_hash(current_table, mate_tmp);
+				uint16_t u = frontier_map[edge_list[i].u];
+				uint16_t v = frontier_map[edge_list[i].v];
+				uint16_t u_end = hi_mate[u];
+				uint16_t v_end = hi_mate[v];
+				hi_mate[u] = PATH_MIDDLE;
+				hi_mate[v] = PATH_MIDDLE;
+				if (u_end == UNPAIRED_TERMINAL)
+					hi_mate[v_end] = UNPAIRED_TERMINAL;
+				else if (v_end == UNPAIRED_TERMINAL)
+					hi_mate[u_end] = UNPAIRED_TERMINAL;
+				else
+				{
+					hi_mate[u_end] = v_end;
+					hi_mate[v_end] = u_end;
+				}
+				node->hi = insert_hash(current_table, hi_mate, &duplicate);
 				node->hi->ref_count += 1;
 				node->hi->min_edges
 				    = fast_min(node->hi->min_edges, node->min_edges + edge_list[i].weight);
@@ -152,6 +163,9 @@ unsigned __int128 count_paths(
 				    = fast_max(node->hi->max_edges, node->max_edges + edge_list[i].weight);
 				longest_path = fast_max(longest_path, node->max_edges + edge_list[i].weight);
 			}
+			if (duplicate)
+				free(mate_tmp);
+			duplicate = 0;
 		}
 		free(iter);
 		clear_hash(prev_table);
@@ -160,7 +174,6 @@ unsigned __int128 count_paths(
 		current_table = tmp;
 	}
 
-	free(mate_tmp);
 	free_hash(prev_table);
 	free_hash(current_table);
 	if (longest_path <= max_length)
@@ -265,14 +278,12 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 	for (size_t i = 0; i < edge_count; ++i)
 	{
 		// Slightly different from the usual frontier definition -
-		// ensures that the current edge's vertices as well as
-		// the start and target are always included in the frontier.
+		// ensures that the current edge's vertices are always included in the frontier.
 		for (size_t b = 0; b < bitmap_length; ++b)
 		{
 			frontier_vertices[i * bitmap_length + b]
 			    = past_vertices[i * bitmap_length + b] & future_vertices[i * bitmap_length + b];
 		}
-		// frontier_vertices[i * bitmap_length] |= 0b11;
 	}
 
 	uint16_t max_frontier_size = 0;
@@ -407,6 +418,34 @@ static inline int adjust_frontier(uint16_t* mate, uint16_t mate_length, uint16_t
 		}
 	}
 	return 1;
+}
+
+static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t* mate,
+    uint16_t mate_length, Edge edge, uint16_t max_length, char seen_terminals)
+{
+	if (node->min_edges + edge.weight > max_length)
+		return NO_HI;
+
+	uint16_t u = frontier_map[edge.u];
+	uint16_t v = frontier_map[edge.v];
+	if (mate[u] == PATH_MIDDLE || mate[v] == PATH_MIDDLE)
+		return NO_HI;
+	else if (mate[u] == v && mate[v] == u)
+	{
+		if (seen_terminals < 2)
+			return NO_HI;
+
+		for (uint16_t i = 0; i < mate_length; ++i)
+		{
+			if (i != u && i != v && mate[i] != PATH_MIDDLE && mate[i] != i)
+				return NO_HI;
+		}
+		return HI_ONE;
+	}
+	else
+	{
+		return 1;
+	}
 }
 
 int main(int argc, char** argv)

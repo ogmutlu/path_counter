@@ -11,7 +11,7 @@ typedef struct _HashIterator HashIterator;
 
 HashTable* new_hash(size_t mate_length);
 
-BDDNode* insert_hash(HashTable* table, uint16_t* mate);
+BDDNode* insert_hash(HashTable* table, uint16_t* mate, char* duplicate);
 
 size_t size_hash(HashTable* table);
 
