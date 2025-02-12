@@ -11,6 +11,7 @@
 
 #define PATH_MIDDLE (UINT16_MAX)
 #define UNPAIRED_TERMINAL (UINT16_MAX - 1)
+#define UNCHANGED (UINT16_MAX)
 
 #define START_TERMINAL (1)
 #define TARGET_TERMINAL (2)
@@ -344,13 +345,13 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 	{
 		for (size_t j = 0; j < 2; ++j)
 		{
-			if ((*frontier_diffs)[i].removed[j] != UINT16_MAX)
+			if ((*frontier_diffs)[i].removed[j] != UNCHANGED)
 				free_indices[--start_of_free] = (*frontier_map)[(*frontier_diffs)[i].removed[j]];
 		}
 
 		for (size_t j = 0; j < 2; ++j)
 		{
-			if ((*frontier_diffs)[i].added[j] != UINT16_MAX)
+			if ((*frontier_diffs)[i].added[j] != UNCHANGED)
 				(*frontier_map)[(*frontier_diffs)[i].added[j]] = free_indices[start_of_free++];
 		}
 	}
@@ -385,7 +386,7 @@ static inline int adjust_frontier(uint16_t* mate, uint16_t mate_length, uint16_t
 {
 	for (size_t j = 0; j < 2; ++j)
 	{
-		if (diff->removed[j] != UINT16_MAX)
+		if (diff->removed[j] != UNCHANGED)
 		{
 			uint16_t rem = frontier_map[diff->removed[j]];
 			if (mate[rem] != PATH_MIDDLE && mate[rem] != rem)

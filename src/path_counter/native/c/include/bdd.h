@@ -23,6 +23,8 @@ typedef struct BDDNode
 
 #define BDD_ONE ((BDDNode*)0x1)
 #define BDD_ZERO ((BDDNode*)0x0)
+#define UNVISITED (UINT64_MAX)
+#define CHECK_ARRAY (UINT64_MAX - 1)
 
 unsigned __int128 count_and_free(BDDNode* root, uint16_t max_length);
 unsigned __int128 count_and_free_all(BDDNode* root);

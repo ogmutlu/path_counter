@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <time.h>
 
 #define INITIAL_SIZE_POWER 6
 #define UPSIZE_THRESHOLD 0.6f
@@ -86,7 +87,7 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate, char* duplicate)
 	BDDNode* node = (BDDNode*)malloc(sizeof(BDDNode));
 	node->mate = mate;
 	node->ref_count = 0;
-	node->path_count = UINT64_MAX;
+	node->path_count = UNVISITED;
 	node->hi = BDD_ZERO;
 	node->min_edges = UINT16_MAX;
 	node->max_edges = 0;
@@ -145,6 +146,7 @@ void free_hash(HashTable* table)
 
 static inline void generate_hash_multipliers(uint64_t* multipliers, size_t count)
 {
+	srand((int)time(NULL));
 	for (size_t i = 0; i < count; ++i)
 	{
 		uint64_t next;

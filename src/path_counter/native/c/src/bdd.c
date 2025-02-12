@@ -6,9 +6,6 @@
 
 typedef unsigned __int128 bigint;
 
-#define UNVISITED (UINT64_MAX)
-#define CHECK_ARRAY (UINT64_MAX - 1)
-
 bigint count_and_free(BDDNode* root, uint16_t max_length)
 {
 	//static char* empty = "";
@@ -121,7 +118,7 @@ unsigned __int128 count_and_free_all(BDDNode* root)
 	}
 
 	root->ref_count -= 1;
-	unsigned __int128 count;
+	bigint count;
 	//printf("%*s%p (%u, %u, %u) -> %p, %p\n", indent, empty, root, root->min_edges, root->max_edges, root->edge_length, root->lo, root->hi);
 	//printf("%*sM: [", indent, empty);
 	//for (size_t i = 0; i < 4; ++i)
@@ -131,13 +128,13 @@ unsigned __int128 count_and_free_all(BDDNode* root)
 	//printf("\n");
 	if (root->path_count != UNVISITED)
 	{
-		//count = *(unsigned __int128*)&root->path_count;
+		//count = *(bigint*)&root->path_count;
 		count = root->path_count;
 	}
 	else
 	{
 		count = count_and_free_all(root->lo) + count_and_free_all(root->hi);
-		//*(unsigned __int128*)&root->path_count = count;
+		//*(bigint*)&root->path_count = count;
 		root->path_count = count;
 	}
 	//printf("%*s-> %lu\n", indent, empty, (uint64_t)count);
