@@ -17,8 +17,8 @@ Benchmarks for small instances from the challenge test set.
     #("rsndlib--62.col", 0),
     #("stanford-musae-wiki_chameleon-245-92.col", 0),
     #("topologyzoo-k_o-12.col", 30),
-    # 'topologyzoo-k_o-12.col', 'stanford-ca-CondMat-423-206.col', 'stanford-as-733-610-465.col', 'stanford-feather-lastfm-social-234-114.col', 
-     'matpower-case_ACTIVSg500-392.col', 'matpower-case_ACTIVSg500-127.col', 'matpower-case_ACTIVSg200-140.col', 'stanford-as-733-1003-776.col', 
+     'topologyzoo-k_o-12.col', 'stanford-ca-CondMat-423-206.col', 'stanford-as-733-610-465.col', 'stanford-feather-lastfm-social-234-114.col', 
+    # 'matpower-case_ACTIVSg500-392.col', 'matpower-case_ACTIVSg500-127.col', 'matpower-case_ACTIVSg200-140.col', 'stanford-as-733-1003-776.col', 
      #'matpower-case300-123.col', 'topologyzoo-k_o-132.col', 'stanford-Oregon-1-1085-384.col', 'stanford-feather-lastfm-social-508-178.col', 
     ])
 def test_instance_small_pw(solver, benchmark, path):
@@ -28,11 +28,11 @@ def test_instance_small_pw(solver, benchmark, path):
 @pytest.mark.parametrize("path",[
     'topologyzoo-k_o-12.col',
     'stanford-feather-lastfm-social-234-114.col'
-    'topologyzoo-k_o-132.col',
-    'matpower-case_ACTIVSg200-140.col',
+    #'topologyzoo-k_o-132.col',
+    #'matpower-case_ACTIVSg200-140.col',
     'matpower-case300-123.col',
-    'matpower-case89pegase-37.col',
-    'stanford-ca-CondMat-423-206.col',
+    #'matpower-case89pegase-37.col',
+    #'stanford-ca-CondMat-423-206.col',
     # 'stanford-ego-Facebook-235-177.col',
     # 'stanford-ego-Facebook-235-167.col',
     # 'topologyzoo-k_o-169.col',

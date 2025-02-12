@@ -149,7 +149,7 @@ class ZDDConstruction:
         self.update_node_info(new, i, x)
 
         # Check s-t path and connected components
-        if new.mate[self.s] == self.t and new.mate[self.t] == self.s:
+        if self.s in new.mate.keys() and self.t in new.mate.keys() and new.mate[self.s] == self.t and new.mate[self.t] == self.s:
             # s-t path exists, check no other endpoints exist
             for u in new.mate.keys():
                 if u not in (self.s, self.t) and new.mate[u] > 0 and new.mate[u] != u:
