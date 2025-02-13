@@ -1,5 +1,8 @@
 import rustworkx as rx
 from path_counter.instance import Instance
+from sage.all import Graph
+from sage.graphs.graph_decompositions.vertex_separation import path_decomposition, pathwidth, linear_ordering_to_path_decomposition
+
 
 class EdgeOrderer:
 
@@ -34,6 +37,22 @@ class DefaultOrderer(EdgeOrderer):
 
 
 class PathDecompOrderer(EdgeOrderer):
+    def __init__(self, algorithm='sage'):
+        self.algorithm = algorithm
+
+    def sage_path_decomposition(self, G):
+        """
+        Compute path decomposition using SageMath.
+        Returns tuple (width, path_decomposition).
+        """
+        rx_graph = G
+        G = Graph(weighted=True)
+        G.add_edges(set([(u,v) for (u,v) in rx_graph.edge_list() if u != v]))
+        pw, L = path_decomposition(G, algorithm='BAB', verbose=True, 
+                                   upper_bound=self.approximate_pathwidth_mindeg(rx_graph)[0],
+                                   cut_off=self.approximate_pathwidth_mindeg(rx_graph)[0])
+        decomp = linear_ordering_to_path_decomposition(G, L)
+        return pw, decomp
     
     def approximate_pathwidth_mindeg(self, G):
         """
@@ -93,14 +112,13 @@ class PathDecompOrderer(EdgeOrderer):
         return width - 1, decomp
 
 
-    def create_edge_ordering(self, G:rx.PyGraph, start, target) -> list[tuple[int, int]]:
+    def create_edge_ordering(self, G:rx.PyGraph, start, target, path_decomp) -> list[tuple[int, int]]:
         """Create an edge ordering based on the edge list by using a path decomposition
         and ordering the edges based on the path decomposition
         """
-        _, path_decomp = self.approximate_pathwidth_mindeg(G)
         edge_ordering = []
         seen_edges = set()
-        path_decomp = [bag | {start, target} for bag in path_decomp]
+        path_decomp = [set(bag) | set({start, target}) for bag in path_decomp]
 
         for bag in path_decomp:
             for u in bag:
@@ -111,8 +129,16 @@ class PathDecompOrderer(EdgeOrderer):
         return edge_ordering
 
 
-    def order_edges(self, instance):
-        return self.create_edge_ordering(instance.graph, instance.start, instance.target) 
+    def order_edges(self, instance):  
+        """Order edges based on path decomposition."""
+        if self.algorithm == 'sage':
+            pw, decomp = self.sage_path_decomposition(instance.graph)
+            print('Pathwidth sage:', pw)
+        elif self.algorithm == 'mindeg':
+            pw, decomp = self.approximate_pathwidth_mindeg(instance.graph)
+            print('Pathwidth mindeg:', pw)
+            
+        return self.create_edge_ordering(instance.graph, instance.start, instance.target, decomp) 
     
 class BFSOrderer(EdgeOrderer):
     def order_edges(self, instance):
