@@ -115,13 +115,28 @@ class ZDD:
     @cache
     def count(self, root: ZDDNode) -> int:
         """Count the number of sets in the family represented by a ZDD."""
+        # def traverse(node):
+        #     if node.var == 0:
+        #         return 0
+        #     if node.var == -1:
+        #         return 1
+        #     return traverse(node.lo) + traverse(node.hi)
+        # return traverse(root)
+        memo = {}
+    
         def traverse(node):
-            if node == self.zero:
+            if node.id in memo:
+                return memo[node.id]
+            if node.var == 0:
                 return 0
-            if node == self.one:
+            if node.var == -1:
                 return 1
-            return traverse(node.lo) + traverse(node.hi)
+            result = traverse(node.lo) + traverse(node.hi)
+            memo[node.id] = result
+            return result
+            
         return traverse(root)
+        
 
     def subset1(self, root: ZDDNode, var: int) -> ZDDNode:
         """Return the family of sets in a ZDD that contain a given element."""

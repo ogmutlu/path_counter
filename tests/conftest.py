@@ -12,7 +12,7 @@ from path_counter.edge_orderer import BFSOrderer
 
 @pytest.fixture(autouse=True, params=["dfs", "red-dfs", "cut-dfs", "simple-grid", 
                                       "red-w-frontier", "red-frontier", "mate-dict-bfs-frontier", "mate-dict-pw-frontier",
-                                      "mate-array-frontier", "graphillion"])
+                                      "mate-array-frontier", "graphillion", "weightless-mate-dict-pw"])
 def solver(request) -> Solver:
     solvers = {
         "dfs": DFSSolver(),
@@ -21,8 +21,9 @@ def solver(request) -> Solver:
         "simple-grid": GridSolver(0,0),
         "red-w-frontier": SimpleWeightedReducer(FrontierSolver()),
         "red-frontier": SimpleReducer(FrontierSolver()),
-        "mate-dict-bfs-frontier": SimpleWeightedReducer(FrontierSolver(orderer=PathDecompOrderer(), optimized="dict")),
-        "mate-dict-pw-frontier": SimpleWeightedReducer(FrontierSolver(orderer=BFSOrderer(), optimized="dict")),
+        "weightless-mate-dict-pw": SimpleReducer(FrontierSolver(orderer=PathDecompOrderer(), optimized="dict")),
+        "mate-dict-bfs-frontier": SimpleWeightedReducer(FrontierSolver(orderer=BFSOrderer(), optimized="dict")),
+        "mate-dict-pw-frontier": SimpleWeightedReducer(FrontierSolver(orderer=PathDecompOrderer(), optimized="dict")),
         "mate-array-frontier": SimpleWeightedReducer(FrontierSolver(optimized="array")),
         "graphillion": GraphillionSolver()
     }

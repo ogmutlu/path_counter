@@ -52,6 +52,11 @@ class ZDDConstruction:
     s: int
     t: int
     k: int
+    m: int
+    n: int
+    frontier_masks: List[List[bool]]
+    shortest_paths_from_start: Dict[int, int] = defaultdict(int)
+    shortest_paths_from_target: Dict[int, int] = defaultdict(int)
 
     def __init__(self, edge_list: List[Tuple[int,int,int]], s:int, t:int, k:int):
         self.zdd = ZDD()
@@ -63,8 +68,30 @@ class ZDDConstruction:
 
         if self.edge_list:
             # Cache for frontier computation
+            self.normalize_vertices();
             self.frontier_masks = [None] * (self.m + 1)
             self._init_vertex_caches()
+            #self.dijsktra()
+
+    def normalize_vertices(self):
+        # Extract vertices
+        vertices = {v for e in self.edge_list for v in e[:2]}
+        self.n = len(vertices)
+        # Create rank mapping (0-based)
+        vertex_to_rank = {v: i for i, v in enumerate(sorted(vertices))}
+        
+        # Map edges
+        new_edges = [(vertex_to_rank[u], vertex_to_rank[v], w) if w is not None 
+                    else (vertex_to_rank[u], vertex_to_rank[v], 1) 
+                    for u, v, w in self.edge_list]
+        
+        # Map start/target
+        new_s = vertex_to_rank[self.s]
+        new_t = vertex_to_rank[self.t]
+    
+        self.edge_list = new_edges
+        self.s = new_s
+        self.t = new_t
     
     def _init_vertex_caches(self):
 
@@ -103,9 +130,10 @@ class ZDDConstruction:
         zdd_nodes = []
         root = ZDDNodeInfo(defaultdict(int), 0, ZDDNode(1, None, None))
         N[1][hash(root)] = [root]
+        print(f"Starting construction for a graph with {self.m} edges")
 
         for i in range(1, self.m + 1):
-            print(f"Processing level {i}")
+            #print(f"Processing level {i}")
             for node_list in N[i%2].values():
                 for current in node_list:
                     for x in (0, 1):
@@ -134,7 +162,7 @@ class ZDDConstruction:
                         else:
                             current.zdd_node.hi = new.zdd_node
                         zdd_nodes.append(current.zdd_node)
-            N[i%2] = {}
+            N[i%2].clear()
         return self.construct_canonical_zdd(zdd_nodes)
 
     def make_new_node(self, current: ZDDNodeInfo, i: int, x: int) -> Optional[ZDDNodeInfo]:
@@ -148,13 +176,17 @@ class ZDDConstruction:
         new.zdd_node.var = i+1
         self.update_node_info(new, i, x)
 
+        #if self.cannot_complete(new):
+        #    return None
+
         # Check s-t path and connected components
         if self.s in new.mate.keys() and self.t in new.mate.keys() and new.mate[self.s] == self.t and new.mate[self.t] == self.s:
             # s-t path exists, check no other endpoints exist
             for u in new.mate.keys():
-                if u not in (self.s, self.t) and new.mate[u] > 0 and new.mate[u] != u:
+                if u not in (self.s, self.t) and new.mate[u] > -1 and new.mate[u] != u:
                     # Found another endpoint - invalid
                     return None
+                
 
         for u in (v,w):
             if u in (self.s, self.t) and new.mate[u] == -1:
@@ -246,41 +278,44 @@ class ZDDConstruction:
             node_map[id(old_node)] = new_node
                 
         # Return root node (first node in first non-empty level)
+        print(f"Constructed ZDD with {len(node_map)} nodes.")
         if N:
             return node_map[id(N[0])]
         return zdd.zero
 
-    # def remove_unreachable_vertices(self):
+    # def dijsktra(self):
     #     """
     #     Perform Dijsktra's algorithm to find the shortest path from start to 
     #     every other vertex and from every vertex to target. Remove all vertices v
     #     such that shortest path from start to v + shortest path from v to target > k
     #     """
-    #     graph = rx.PyGraph()
-    #     graph.extend_from_edge_list(self.edge_list)
-    #     # Convert edge list from (u,v,w) to (u,v) format
-    #     edge_list = [(u, v) for u, v, _ in self.edge_list]
-    #     graph.extend_from_edge_list(edge_list)
+    #     graph = rx.PyGraph(multigraph=False)
+    #     graph.add_nodes_from(range(self.n))
+    #     graph.add_edges_from(self.edge_list)
+    #     print(self.edge_list)
         
     #     start = self.s
     #     target = self.t
     #     k = self.k
-    #     unreachable = []
 
     #     nodes = list(graph.node_indices())
     #     try:
-    #         shortest_paths = rx.dijkstra_shortest_path_lengths(graph, start, lambda _: 1)
-    #         shortest_paths_from_target = rx.dijkstra_shortest_path_lengths(graph, target, lambda _: 1)
-    #     except:
+    #         print(graph.get_edge_data(0, 1))
+    #         self.shortest_paths_from_start = rx.dijkstra_shortest_path_lengths(graph, start, int)
+    #         self.shortest_paths_from_target = rx.dijkstra_shortest_path_lengths(graph, target, int)
+    #     except Exception as e:
+    #         print(e)
+    #         print("Error in Dijsktra's algorithm")
     #         return
-    #     #print(shortest_paths)
-    #     for node in nodes:
-    #         if node not in [start, target] and shortest_paths[node] + shortest_paths_from_target[node] > k:
-    #             unreachable.append(node)
+       
 
-    #     print(f"Pruned {len(unreachable)} unreachable nodes from graph.")
-    #     graph.remove_nodes_from(unreachable)
-
+    # def cannot_complete(self, current: ZDDNodeInfo) -> bool:
+    #     if self.s not in current.mate.keys(): 
+    #         return False
+    #     last_vertex = current.mate[self.s]
+    #     if dict(self.shortest_paths_from_target).get(last_vertex, 0) + current.noe > self.k:
+    #         return True
+    #     return False
 
 
 # sample_graph = [(1,2,1), (1,3,1), (2,3,1), (2,4,1)] 

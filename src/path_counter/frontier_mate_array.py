@@ -255,6 +255,7 @@ class ZDDConstruction:
             node_map[id(old_node)] = new_node
                 
         # Return root node (first node in first non-empty level)
+        print(f"Constructed ZDD with {len(node_map)} nodes.")
         if N:
             return node_map[id(N[0])]
         return zdd.zero

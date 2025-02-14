@@ -48,9 +48,14 @@ class PathDecompOrderer(EdgeOrderer):
         rx_graph = G
         G = Graph(weighted=True)
         G.add_edges(set([(u,v) for (u,v) in rx_graph.edge_list() if u != v]))
+        mindeg_pw, decomp_mindeg = self.approximate_pathwidth_mindeg(rx_graph) 
         pw, L = path_decomposition(G, algorithm='BAB', verbose=True, 
-                                   upper_bound=self.approximate_pathwidth_mindeg(rx_graph)[0],
-                                   cut_off=self.approximate_pathwidth_mindeg(rx_graph)[0])
+                                   upper_bound=mindeg_pw,
+                                   cut_off=mindeg_pw)
+        print(f"Found upper bound on pathwidth: {pw}, the upper bound from mindeg was {mindeg_pw}")
+        if pw > mindeg_pw or pw < 1:
+            print("Using mindeg instead")
+            return mindeg_pw, decomp_mindeg
         decomp = linear_ordering_to_path_decomposition(G, L)
         return pw, decomp
     
@@ -118,8 +123,9 @@ class PathDecompOrderer(EdgeOrderer):
         """
         edge_ordering = []
         seen_edges = set()
-        path_decomp = [set(bag) | set({start, target}) for bag in path_decomp]
-
+        #path_decomp = [set(bag) | set({start, target}) for bag in path_decomp]
+        path_decomp = [set(bag) for bag in path_decomp]
+        print("Max bag size in decomp: ", max([len(bag) for bag in path_decomp] if path_decomp else [0]))
         for bag in path_decomp:
             for u in bag:
                 for v in bag:
@@ -133,10 +139,8 @@ class PathDecompOrderer(EdgeOrderer):
         """Order edges based on path decomposition."""
         if self.algorithm == 'sage':
             pw, decomp = self.sage_path_decomposition(instance.graph)
-            print('Pathwidth sage:', pw)
         elif self.algorithm == 'mindeg':
             pw, decomp = self.approximate_pathwidth_mindeg(instance.graph)
-            print('Pathwidth mindeg:', pw)
             
         return self.create_edge_ordering(instance.graph, instance.start, instance.target, decomp) 
     
