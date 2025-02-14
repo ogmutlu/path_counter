@@ -13,7 +13,7 @@ class BagState:
     valid_subsets: Dict[Tuple[FrozenSet[Tuple[int, int]], FrozenSet[Tuple[int, int]]], 
                         (Dict[int, int], List[Set[int]], List[int])]  # partial path, links -> (deg, comp, count_array)
     def count(self):
-        return sum(len(count_array) for (_, _, count_array) in self.valid_subsets.values() if count_array != [0])
+        return sum(len(count_array) if count_array != [0] else 0 for (_, _, count_array) in self.valid_subsets.values())
 
 class BagType(Enum):
     INTRODUCE = 1
@@ -64,8 +64,9 @@ def introduce_bag(inst, bag, previous):
             if deg is None:
                 continue
             
-            count_array = [c + inst.graph.get_edge_data(*edge) 
-                   for c in count_array if c + inst.graph.get_edge_data(*edge) <= inst.max_length]
+            weight = inst.graph.get_edge_data(*edge) 
+            count_array = [c + (weight if weight is not None else 1) 
+                   for c in count_array if c + (weight if weight is not None else 1) <= inst.max_length]
             if len(count_array) == 0:
                 #to_delete.append((partial_path, links))
                 continue

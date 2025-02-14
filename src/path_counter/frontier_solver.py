@@ -11,7 +11,7 @@ from path_counter.edge_orderer import BFSOrderer
 import rustworkx as rx
 
 class FrontierSolver(WeightedSolver):
-    def __init__(self, orderer: EdgeOrderer = PathDecompOrderer(), optimized: str = None):
+    def __init__(self, orderer: EdgeOrderer = PathDecompOrderer(), optimized: str = "dict"):
         self.orderer = orderer
         self.optimized = optimized
 
