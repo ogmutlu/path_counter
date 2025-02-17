@@ -32,5 +32,4 @@ class NativeFrontierSolver(WeightedSolver):
 
         result = count_paths(c_edge_list, len(weighted_edge_list), instance.start, instance.target, instance.max_length)
         free(c_edge_list)
-        print(result)
         return result
