@@ -41,7 +41,7 @@ def test_complete(solver, n, k, expected):
 
 # In a grid graph, the number of paths of length at most k between
 # two opposite corners is 0 if k < r + k - 2 and nonzero otherwise.
-@pytest.mark.parametrize("r,c,k,expected", [(10, 5, 12, 0), (10, 5, 13, 715), (10, 5, 16, 8281)])
+@pytest.mark.parametrize("r,c,k,expected", [(3, 3, 4, 6), (10, 5, 12, 0), (10, 5, 13, 715), (10, 5, 16, 8281)])
 def test_grid(solver, r, c, k, expected):
     g = rx.generators.grid_graph(r, c)
     nodes = g.node_indices()
@@ -60,7 +60,7 @@ def test_binomial_tree(solver, n, k):
 
 @pytest.mark.parametrize("n,m,k,expected", [(6, 10, 15, 65), (7, 5, 11, 326)])
 def test_lollipop(solver, n, m, k, expected):
-    g = rx.generators.lollipop_graph(n)
+    g = rx.generators.lollipop_graph(n, m)
     nodes = g.node_indices()
     inst = Instance(graph=g, start=nodes[0], target=nodes[-1], max_length=k)
     assert solver.solve(inst) == expected

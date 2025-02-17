@@ -36,7 +36,7 @@ def test_fan(solver, n, expected):
     """
     g = rx.PyGraph()
     l = g.add_nodes_from(range(0, n + 2));
-    g.add_edges_from([(l[0], l[i], 1) for i in range(1, n + 1)] + [(l[i], l[-1], None) for i in range(1, n + 1)])
+    g.add_edges_from([(l[0], l[i], 1) for i in range(1, n + 1)] + [(l[i], l[-1], 1) for i in range(1, n + 1)])
     inst = Instance(graph=g, start=l[0], target=l[-1], max_length=2)
     assert solver.solve(inst) == expected
 

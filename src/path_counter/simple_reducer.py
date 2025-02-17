@@ -14,7 +14,6 @@ class SimpleReducer(Solver):
     2) Prune parts of the graph that cannot be part
          of a path between s and t (i.e., parts behind an articulation point)
     3) Remove all vertices v such that shortest path from start to v + shortest path from v to target > k
-    4) Remove any edges between s and t and add 1 to the final result instead
     """
 
     def __init__(self, solver: Solver):

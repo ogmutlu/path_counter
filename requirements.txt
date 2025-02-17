@@ -10,3 +10,5 @@ pandas
 ipython
 pytest-timeout
 sagemath-tdlib
+cython
+setuptools
