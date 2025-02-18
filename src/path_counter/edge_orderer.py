@@ -1,6 +1,6 @@
 import rustworkx as rx
 from path_counter.instance import Instance
-from sage.all import Graph
+from sage.graphs.graph import Graph
 from sage.graphs.graph_decompositions.vertex_separation import path_decomposition, pathwidth, linear_ordering_to_path_decomposition
 
 

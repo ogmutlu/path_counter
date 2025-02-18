@@ -1,6 +1,5 @@
 import copy
 import rustworkx as rx
-from rustworkx.visualization import graphviz_draw
 
 from path_counter.instance import Instance
 from path_counter.solver import Solver, WeightedSolver

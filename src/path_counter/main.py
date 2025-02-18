@@ -1,6 +1,4 @@
 import rustworkx as rx
-from rustworkx.visualization import mpl_draw
-import matplotlib.pyplot as plt
 import random
 import argparse
 

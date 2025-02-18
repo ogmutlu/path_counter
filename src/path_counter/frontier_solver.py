@@ -1,11 +1,10 @@
 from path_counter.instance import Instance
 from path_counter.solver import WeightedSolver
-import numpy as np
 from path_counter.frontier_mate_array import ZDDConstruction as MateArrayConstruction
 from path_counter.frontier_mate_dict import ZDDConstruction as MateDictConstruction
 from path_counter.frontier import ZDDConstruction
 from path_counter.edge_orderer import EdgeOrderer
-from path_counter.edge_orderer import DefaultOrderer   
+from path_counter.edge_orderer import DefaultOrderer
 from path_counter.edge_orderer import PathDecompOrderer
 from path_counter.edge_orderer import BFSOrderer
 import rustworkx as rx

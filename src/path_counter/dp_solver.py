@@ -1,9 +1,8 @@
 from path_counter.solver import Solver
 from path_counter.instance import Instance
 from path_counter.dp_on_td import *
-from sage.all import graphs
-from sage.all import Graph
-from sage.all import Integer
+import sage.graphs
+from sage.graphs.graph import Graph
 from sage.graphs.graph_decompositions.vertex_separation import path_decomposition, pathwidth
 from sage.graphs.graph_decompositions.tree_decomposition import treewidth
 import rustworkx as rx

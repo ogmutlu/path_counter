@@ -13,6 +13,13 @@ Counts the number of paths between two nodes in a graph.
 - ```conda activate sage```
 - Install other requirements: ```pip install -r requirements.txt```
 
+Alternatively, you can use a regular venv or virtualenv environment with
+a system-wide SageMath installation:
+
+- Install SageMath system-wide
+- Set up virtual environment: `virtualenv --system-site-packages <dir>`
+- Install other requirements: `pip install -r requirements.txt`
+
 
 #### Testing
 

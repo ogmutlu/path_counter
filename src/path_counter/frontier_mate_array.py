@@ -6,8 +6,6 @@ from rustworkx.visualization import mpl_draw
 import rustworkx as rx
 from path_counter.instance import Instance
 from path_counter.dfs_rx import DFSSolver
-import numpy as np
-import matplotlib.pyplot as plt
 from path_counter.graphillion_solver import GraphillionSolver
 from array import array
 
