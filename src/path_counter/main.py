@@ -10,6 +10,7 @@ from path_counter.simple_reducer import SimpleWeightedReducer
 from path_counter.grid_solver import GridSolver
 from path_counter.frontier_solver import FrontierSolver
 from path_counter.cut_reducer import CutReducer
+from path_counter.dp_solver import DPSolver
 
 def main():
 
@@ -27,6 +28,7 @@ def main():
         "array-frontier": SimpleWeightedReducer(FrontierSolver(optimized="array")),
         "native": SimpleWeightedReducer(NativeFrontierSolver()),
         "graphillion": GraphillionSolver(),
+        "dp-on-td": SimpleWeightedReducer(DPSolver()),
     }
 
     inst = Instance(file_path=args.instance)
