@@ -1,0 +1,16 @@
+filepath,time,result,pathwidth
+../path_counter/data/undirected/private/stanford-ca-GrQc-4-3.col,100.06168746948242,['1'],1
+../path_counter/data/undirected/private/stanford-ca-CondMat-26-18.col,100.43418908119202,['1'],1
+../path_counter/data/undirected/private/feature_test_handles_cut.col,173.63330388069153,[''],2
+../path_counter/data/undirected/private/stanford-ca-CondMat-423-232.col,100.99191904067993,['48'],3
+../path_counter/data/undirected/public/topologyzoo-k_o-12.col,100.719797372818,['30'],3
+../path_counter/data/undirected/public/stanford-ca-CondMat-423-206.col,100.81156492233276,['48'],3
+../path_counter/data/undirected/private/topologyzoo-k_o-23.col,102.79247403144836,['816'],4
+../path_counter/data/undirected/public/stanford-feather-lastfm-social-234-114.col,100.72832155227661,['46'],4
+../path_counter/data/undirected/private/stanford-Oregon-1-601-585.col,102.50547742843628,['423'],5
+../path_counter/data/undirected/public/stanford-as-733-610-465.col,103.09857439994812,['11444'],6
+../path_counter/data/undirected/public/topologyzoo-k_o-132.col,105.50568294525146,['1819624272'],6
+../path_counter/data/undirected/public/stanford-as-733-1003-776.col,369.0153007507324,['534873956'],7
+../path_counter/data/undirected/private/rocketfuel-k_o-119.col,137.2936089038849,['98749440517056464'],8
+../path_counter/data/undirected/private/rocketfuel-k_o-162.col,123.82613921165466,['98749440517056464'],8
+../path_counter/data/undirected/public/matpower-case_ACTIVSg200-140.col,107.11117053031921,['20996701614'],8

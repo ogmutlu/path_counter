@@ -1,0 +1,34 @@
+filepath,time,result,pathwidth
+../path_counter/data/undirected/private/stanford-ca-GrQc-4-3.col,0.7218999862670898,"['Reduced 3 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', '1']",1
+../path_counter/data/undirected/private/stanford-ca-CondMat-26-18.col,0.5718584060668945,"['Reduced 25 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', '1']",1
+../path_counter/data/undirected/private/feature_test_handles_cut.col,0.8612582683563232,"['Reduced 0 nodes from graph.', 'Pruned 499 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', '4']",2
+../path_counter/data/undirected/private/stanford-ca-CondMat-423-232.col,0.8241214752197266,"['Reduced 362 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 42 degree-2 vertices in graph.', 'Processing level 1', '48']",3
+../path_counter/data/undirected/public/topologyzoo-k_o-12.col,0.6001296043395996,"['Reduced 0 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 8 degree-2 vertices in graph.', 'Processing level 1', '30']",3
+../path_counter/data/undirected/public/stanford-ca-CondMat-423-206.col,0.655275821685791,"['Reduced 362 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 42 degree-2 vertices in graph.', 'Processing level 1', '48']",3
+../path_counter/data/undirected/private/topologyzoo-k_o-23.col,0.6016650199890137,"['Reduced 9 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 32 degree-2 vertices in graph.', 'Found cut and decomposed 26-node instance into two instances of 15 nodes and 13 nodes.', 'Found cut and decomposed 15-node instance into two instances of 10 nodes and 6 nodes.', 'Reduced 0 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', 'Reduced 0 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', 'Found cut and decomposed 13-node instance into two instances of 5 nodes and 9 nodes.', 'Reduced 1 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', 'Reduced 1 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', 'Found cut and decomposed 15-node instance into two instances of 6 nodes and 11 nodes.', 'Reduced 2 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', 'Reduced 0 nodes from graph.', 'Pruned 6 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 1 degree-2 vertices in graph.', 'Processing level 1', 'Reduced 2 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', 'Reduced 0 nodes from graph.', 'Pruned 5 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 1 degree-2 vertices in graph.', 'Processing level 1', 'Processing level 1', '3588']",4
+../path_counter/data/undirected/public/stanford-feather-lastfm-social-234-114.col,0.5810196399688721,"['Reduced 177 nodes from graph.', 'Pruned 5 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 33 degree-2 vertices in graph.', 'Processing level 1', '46']",4
+../path_counter/data/undirected/private/stanford-Oregon-1-601-585.col,32.93398928642273,"['Reduced 548 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 24 degree-2 vertices in graph.', 'Processing level 1', '423']",5
+../path_counter/data/undirected/public/stanford-as-733-610-465.col,5.6288652420043945,"['Reduced 526 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 32 degree-2 vertices in graph.', 'Found cut and decomposed 22-node instance into two instances of 6 nodes and 17 nodes.', 'Reduced 1 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', 'Reduced 0 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Processing level 1', '11444']",6
+../path_counter/data/undirected/public/topologyzoo-k_o-132.col,timeout,,6
+../path_counter/data/undirected/public/stanford-as-733-1003-776.col,timeout,,7
+../path_counter/data/undirected/private/rocketfuel-k_o-119.col,timeout,,8
+../path_counter/data/undirected/private/rocketfuel-k_o-162.col,timeout,,8
+../path_counter/data/undirected/public/matpower-case_ACTIVSg200-140.col,timeout,,8
+../path_counter/data/undirected/private/benchmark2.col,timeout,,9
+../path_counter/data/undirected/private/rocketfuel-k_o-160.col,timeout,,9
+../path_counter/data/undirected/private/stanford-Oregon-1-1085-956.col,timeout,,10
+../path_counter/data/undirected/private/matpower-case_ACTIVSg500-429.col,timeout,,10
+../path_counter/data/undirected/private/stanford-musae-wiki_chameleon-245-72.col,timeout,,10
+../path_counter/data/undirected/private/stanford-feather-lastfm-social-508-90.col,timeout,,10
+../path_counter/data/undirected/public/stanford-Oregon-1-1085-384.col,timeout,,10
+../path_counter/data/undirected/public/matpower-case_ACTIVSg500-127.col,timeout,,10
+../path_counter/data/undirected/public/stanford-musae-wiki_chameleon-245-92.col,timeout,,10
+../path_counter/data/undirected/public/matpower-case_ACTIVSg500-392.col,timeout,,10
+../path_counter/data/undirected/public/stanford-feather-lastfm-social-508-178.col,timeout,,10
+../path_counter/data/undirected/private/stanford-feather-lastfm-social-508-368.col,timeout,,11
+../path_counter/data/undirected/public/stanford-musae-wiki_crocodile-1311-1200.col,timeout,,11
+../path_counter/data/undirected/public/stanford-ego-Facebook-235-177.col,timeout,,11
+../path_counter/data/undirected/public/stanford-musae-wiki_crocodile-1311-636.col,timeout,,11
+../path_counter/data/undirected/private/stanford-ego-Facebook-235-165.col,timeout,,12
+../path_counter/data/undirected/public/stanford-ego-Facebook-235-167.col,timeout,,13
+../path_counter/data/undirected/public/topologyzoo-k_o-169.col,timeout,,11

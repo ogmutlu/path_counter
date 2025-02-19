@@ -1,0 +1,14 @@
+filepath,treewidth
+../path_counter/data/undirected/private/stanford-ca-GrQc-4-3.col,1
+../path_counter/data/undirected/private/stanford-ca-CondMat-26-18.col,1
+../path_counter/data/undirected/private/feature_test_handles_cut.col,2
+../path_counter/data/undirected/private/stanford-ca-CondMat-423-232.col,3
+../path_counter/data/undirected/private/topologyzoo-k_o-23.col,3
+../path_counter/data/undirected/public/topologyzoo-k_o-12.col,3
+../path_counter/data/undirected/public/stanford-ca-CondMat-423-206.col,3
+../path_counter/data/undirected/public/stanford-feather-lastfm-social-234-114.col,3
+../path_counter/data/undirected/private/stanford-Oregon-1-601-585.col,4
+../path_counter/data/undirected/public/stanford-as-733-610-465.col,5
+../path_counter/data/undirected/public/topologyzoo-k_o-132.col,5
+../path_counter/data/undirected/public/stanford-as-733-1003-776.col,6
+../path_counter/data/undirected/public/stanford-Oregon-1-1085-384.col,9
