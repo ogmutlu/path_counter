@@ -32,3 +32,4 @@ filepath,time,result,pathwidth
 ../path_counter/data/undirected/private/stanford-ego-Facebook-235-165.col,21.807868242263794,['46890411'],12
 ../path_counter/data/undirected/public/stanford-ego-Facebook-235-167.col,22.55660653114319,['46890411'],13
 ../path_counter/data/undirected/public/topologyzoo-k_o-169.col,timeout,,11
+../path_counter/data/undirected/private/stanford-musae-wiki_crocodile-1311-454.col,134.97287392616272,[''],12

@@ -6,9 +6,9 @@ import os
 pathwidth_df = pd.read_csv("pathwidths.csv")
 treewidth_df = pd.read_csv("treewidths.csv")
 
-SOLVER = "tldc"
+SOLVER = "nstella"
 base_directory_col = '/home/oguz/Desktop/'
-base_directory_solvers = '/home/oguz/Downloads/'
+base_directory_solvers = os.path.join('/home', 'oguz', 'Downloads')
 csv_directory = './benchmark_data/'
 
 results = pd.read_csv(csv_directory + f'{SOLVER}_results.csv') if os.path.exists(csv_directory + f'{SOLVER}_results.csv') else pd.DataFrame()
@@ -22,12 +22,14 @@ for filepath in pathwidth_df['filepath']:
     start_time = time.time()
     try:
         filepath_actual = filepath.replace("../", base_directory_col)
+        solver_dir = os.path.join(base_directory_solvers, SOLVER, 'ICGCA2024')
         with open(filepath_actual, 'r') as input_file:
-            output = subprocess.run([base_directory_solvers + f'{SOLVER}/ICGCA2024/a.out'], 
-                  timeout=600, 
-                  capture_output=True, 
-                  text=True,
-                  stdin=input_file)
+            output = subprocess.run(['./a.out'], 
+              timeout=300, 
+              capture_output=True, 
+              text=True,
+              stdin=input_file,
+              cwd=solver_dir)
         print(f"Output for {filepath}:")
         print(output.stdout)
         elapsed_time = time.time() - start_time

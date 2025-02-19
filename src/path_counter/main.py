@@ -1,3 +1,6 @@
+import time 
+start_time = time.time()
+
 import rustworkx as rx
 import argparse
 
@@ -10,6 +13,8 @@ from path_counter.frontier_solver import FrontierSolver
 from path_counter.cut_reducer import CutReducer
 from path_counter.dp_solver import DPSolver
 
+time_elapsed = time.time() - start_time
+print(f"Time elapsed for imports: {time_elapsed}")
 def main():
 
     parser = argparse.ArgumentParser()

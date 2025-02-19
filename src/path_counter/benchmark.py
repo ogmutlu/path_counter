@@ -2,6 +2,7 @@ import pandas as pd
 import subprocess
 import time
 import os
+import networkx as nx
 
 solvers = {
     "dfs",#
@@ -15,7 +16,7 @@ solvers = {
 pathwidth_df = pd.read_csv("pathwidths.csv")
 treewidth_df = pd.read_csv("treewidths.csv")
 
-SOLVER = "native"
+SOLVER = "graphillion"
 python_directory = '/home/oguz/miniforge3/envs/sage/bin/python'
 base_directory = '/home/oguz/Desktop/'
 csv_directory = './benchmark_data/'
@@ -31,7 +32,7 @@ for filepath in pathwidth_df['filepath']:
     try:
         filepath_actual = filepath.replace("../", base_directory)
         output = subprocess.run([python_directory, base_directory + 'path_counter/src/path_counter/main.py', '--solver', SOLVER, filepath_actual], 
-              timeout=300, 
+              timeout=180, 
               capture_output=True, 
               text=True)
         print(f"Output for {filepath}:")
@@ -69,3 +70,4 @@ for filepath in pathwidth_df['filepath']:
 #         print(f)
 # else:
 #     print("All files are included in pathwidth_df")
+# Parameters for random graphs
