@@ -1,9 +1,9 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Set, Dict, List, Tuple, Optional, FrozenSet
-from enum import Enum
 from itertools import combinations
 import rustworkx as rx
+from path_counter.tree_decomp import *
 from path_counter.instance import Instance
 from path_counter.frontier import same_part, union
 
@@ -14,38 +14,6 @@ class BagState:
                         (Dict[int, int], List[Set[int]], List[int])]  # partial path, links -> (deg, comp, count_array)
     def count(self):
         return sum(len(count_array) if count_array != [0] else 0 for (_, _, count_array) in self.valid_subsets.values())
-
-class BagType(Enum):
-    INTRODUCE = 1
-    FORGET = 2
-    JOIN = 3
-
-@dataclass
-class TreeBag:
-    bag_type: BagType
-    vertices: List[int]
-    difference: Optional[int]
-    children: List[TreeBag] 
-
-def vertex_order(a, b):
-    if a < b:
-        return a, b
-    else:
-        return b, a
-
-@dataclass
-class TreeDecomp:
-    inst: Instance
-    root: TreeBag
-
-    def visit(self, visitor: Callable[[Instance, TreeBag, List[BagState]], BagState]) -> BagState:
-        def post_order_dfs(visitor, bag) -> BagState:
-            child_caches = []
-            for child in bag.children:
-                child_caches.append(post_order_dfs(visitor, child))
-            return visitor(self.inst, bag, child_caches)
-
-        return post_order_dfs(visitor, self.root)
 
 
 def introduce_bag(inst, bag, previous):

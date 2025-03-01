@@ -1,7 +1,6 @@
 import rustworkx as rx
 from path_counter.instance import Instance
 from path_counter.solver import Solver
-from graphillion import GraphSet
 
 
 class GraphillionSolver(Solver):
@@ -28,6 +27,7 @@ class GraphillionSolver(Solver):
 
 
     def solvePaths(self, instance: Instance) -> list[list[int]]:
+        from graphillion import GraphSet
         G = instance.graph
         u = instance.start
         v = instance.target

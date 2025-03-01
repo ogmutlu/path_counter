@@ -1,5 +1,4 @@
 from functools import cache
-import matplotlib.pyplot as plt
 import rustworkx as rx
 from rustworkx.visualization import mpl_draw
 
@@ -189,6 +188,7 @@ def zdd_to_digraph(zdd, root):
     return graph
 
 def draw_zdd(zdd, root):
+    import matplotlib.pyplot as plt
     """Draw ZDD using matplotlib."""
     graph = zdd_to_digraph(zdd, root)
     plt.figure(figsize=(8, 8))

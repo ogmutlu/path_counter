@@ -1,9 +1,8 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Set, Dict, List, Tuple, Optional
-from enum import Enum
-
 import rustworkx as rx
+from path_counter.tree_decomp import *
 
 @dataclass
 class PathSegmentNode:
@@ -14,37 +13,12 @@ class PathSegmentNode:
     right: Optional[Tuple[int, int, List[PathSegmentNode]]]
     conflicts: List[Tuple[PathSegmentNode, PathSegmentNode]]
 
-class BagType(Enum):
-    INTRODUCE = 1
-    FORGET = 2
-    JOIN = 3
-
-@dataclass
-class TreeBag:
-    bag_type: BagType
-    vertices: List[int]
-    difference: Optional[int]
-    children: List[TreeBag]
-
-@dataclass
-class TreeDecomp:
-    graph: rx.PyGraph
-    root: TreeBag
-
-    def visit[Cache](self, visitor: Callable[[rx.PyGraph, TreeBag, List[Cache]], Cache]) -> Cache:
-        def post_order_dfs(visitor, bag) -> Cache:
-            child_caches = []
-            for child in bag.children:
-                child_caches.append(post_order_dfs(visitor, child))
-            return visitor(self.graph, bag, child_caches)
-
-        return post_order_dfs(visitor, self.root)
-
 #@dataclass
 #class PathCache:
 #    paths: Dict[Tuple[int, int], List[PathSegmentNode]]
 
-def visit_bag(graph, bag, children):
+def visit_bag(instance, bag, children):
+    graph = instance.graph
     if bag.bag_type == BagType.INTRODUCE:
         if len(children) == 0:
             return introduce_bag(graph, bag, None)
@@ -238,7 +212,7 @@ if __name__ == "__main__":
     G = rx.PyGraph(multigraph=False)
     G.add_nodes_from(range(8))
     G.add_edges_from([(a, b, 1) for (a, b) in [(0, 1), (1, 2), (1, 4), (1, 5), (2, 3), (3, 7), (4, 6), (5, 6), (6, 7)]])
-    
+
     r = TreeBag(BagType.INTRODUCE, [0, 2, 3, 6, 7], 3, [TreeBag(BagType.FORGET, [0, 2, 6, 7], 1, [TreeBag(BagType.INTRODUCE, [0, 1, 2, 6, 7], 2, [TreeBag(BagType.FORGET, [0, 1, 6, 7], 5,
                 [TreeBag(BagType.INTRODUCE, [0, 1, 5, 6, 7], 5, [TreeBag(BagType.FORGET, [0, 1, 6, 7], 4, [TreeBag(BagType.INTRODUCE, [0, 1, 4, 6, 7], 6, [TreeBag(BagType.INTRODUCE, [0, 1, 4, 7], 4,
                 [TreeBag(BagType.INTRODUCE, [0, 1, 7], 1, [TreeBag(BagType.INTRODUCE, [0, 7], 7, [TreeBag(BagType.INTRODUCE, [0], 0, [])])])])])])])])])])])

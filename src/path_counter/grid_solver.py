@@ -1,9 +1,6 @@
 import rustworkx as rx
 from path_counter.instance import Instance
 from path_counter.solver import Solver
-import numpy as np
-from math import comb
-from collections import defaultdict
 
 class GridSolver(Solver):
     """
@@ -13,6 +10,9 @@ class GridSolver(Solver):
     """
 
     def __init__(self, rows=0, cols=0):
+        import numpy as np
+        from math import comb
+        from collections import defaultdict
         self.rows = rows
         self.cols = cols
         

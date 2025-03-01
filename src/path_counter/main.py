@@ -8,10 +8,11 @@ from path_counter.instance import Instance
 from path_counter.dfs_rx import DFSSolver
 from path_counter.graphillion_solver import GraphillionSolver
 from path_counter.native.frontier import NativeFrontierSolver
-from path_counter.simple_reducer import SimpleWeightedReducer
+from path_counter.simple_reducer import SimpleReducer, SimpleWeightedReducer
 from path_counter.frontier_solver import FrontierSolver
 from path_counter.cut_reducer import CutReducer
 from path_counter.dp_solver import DPSolver
+from path_counter.node_dp_solver import NodeDPSolver
 
 time_elapsed = time.time() - start_time
 print(f"Time elapsed for imports: {time_elapsed}")
@@ -32,6 +33,7 @@ def main():
         "native": SimpleWeightedReducer(NativeFrontierSolver()),
         "graphillion": GraphillionSolver(),
         "dp-on-td": SimpleWeightedReducer(DPSolver()),
+        "node-dp": SimpleReducer(NodeDPSolver()),
     }
 
     inst = Instance(file_path=args.instance)
