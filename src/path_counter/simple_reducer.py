@@ -85,27 +85,60 @@ class SimpleReducer(Solver):
         start = instance.start
         target = instance.target
 
-        def find_articulation_points(current_node, parent, num):
-            visited[current_node] = True
-            dfsNum[current_node] = num
-            min_reachable[current_node] = -1 if current_node == target else num
-            num += 1
+        def find_articulation_points(acurrent_node, aparent, anum):
+            stack = [[acurrent_node, None, []]]
+            dfsN = 0
+            while len(stack) > 0:
+                [current_node, parent, remaining] = stack[-1]
+                if len(remaining) > 0:
+                    neighbor = remaining.pop()
+                    if neighbor > 0:
+                        min_reachable[current_node] = min(min_reachable[current_node], min_reachable[neighbor])
+                        if min_reachable[neighbor] >= dfsNum[current_node]:
+                            articulation_points.append((neighbor, current_node))
 
-            for neighbor in graph.neighbors(current_node):
-                if visited[neighbor] and neighbor != parent:
+                    if len(remaining) == 0:
+                        stack.pop()
+                        continue
+
+                    neighbor = remaining[-1]
+                    if neighbor == parent:
+                        remaining[-1] *= -1
+                    elif visited[neighbor] and neighbor != parent:
+                        min_reachable[current_node] = min(min_reachable[current_node], dfsNum[neighbor])
+                        remaining[-1] *= -1
+                    elif not visited[neighbor]:
+                        stack.append([neighbor, current_node, []])
+                    continue
+
+                visited[current_node] = True
+                dfsNum[current_node] = dfsN
+                dfsN += 1
+                min_reachable[current_node] = -1 if current_node == target else dfsN
+                remaining = list(graph.neighbors(current_node))
+
+                if len(remaining) == 0:
+                    stack.pop()
+                    continue
+                stack[-1][2] = remaining
+                neighbor = remaining[-1]
+                if neighbor == parent:
+                    remaining[-1] *= -1
+                elif visited[neighbor] and neighbor != parent:
                     min_reachable[current_node] = min(min_reachable[current_node], dfsNum[neighbor])
+                    remaining[-1] *= -1
                 elif not visited[neighbor]:
-                    find_articulation_points(neighbor, current_node, num)
-                    min_reachable[current_node] = min(min_reachable[current_node], min_reachable[neighbor])
-                    if min_reachable[neighbor] >= dfsNum[current_node]:
-                        articulation_points.append((neighbor, current_node))
+                    stack.append([neighbor, current_node, []])
 
         def collect_dangling_vertices(current_node, barrier):
-            visited[current_node] = True
-            dangling_nodes.append(current_node)
-            for neighbor in graph.neighbors(current_node):
-                if not visited[neighbor] and neighbor != barrier:
-                    collect_dangling_vertices(neighbor, barrier)
+            stack = [current_node]
+            while len(stack) > 0:
+                current_node = stack.pop()
+                visited[current_node] = True
+                dangling_nodes.append(current_node)
+                for neighbor in graph.neighbors(current_node):
+                    if not visited[neighbor] and neighbor != barrier:
+                        stack.append(neighbor)
 
         visited = {node: False for node in graph.node_indices()}
         dfsNum = {node: -1 for node in graph.node_indices()}
