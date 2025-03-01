@@ -85,14 +85,14 @@ class SimpleReducer(Solver):
         start = instance.start
         target = instance.target
 
-        def find_articulation_points(acurrent_node, aparent, anum):
-            stack = [[acurrent_node, None, []]]
+        def find_articulation_points(start_node):
+            stack = [[start_node, None, []]]
             dfsN = 0
             while len(stack) > 0:
                 [current_node, parent, remaining] = stack[-1]
                 if len(remaining) > 0:
                     neighbor = remaining.pop()
-                    if neighbor > 0:
+                    if neighbor > -2:
                         min_reachable[current_node] = min(min_reachable[current_node], min_reachable[neighbor])
                         if min_reachable[neighbor] >= dfsNum[current_node]:
                             articulation_points.append((neighbor, current_node))
@@ -103,10 +103,10 @@ class SimpleReducer(Solver):
 
                     neighbor = remaining[-1]
                     if neighbor == parent:
-                        remaining[-1] *= -1
+                        remaining[-1] = -2
                     elif visited[neighbor] and neighbor != parent:
                         min_reachable[current_node] = min(min_reachable[current_node], dfsNum[neighbor])
-                        remaining[-1] *= -1
+                        remaining[-1] = -2
                     elif not visited[neighbor]:
                         stack.append([neighbor, current_node, []])
                     continue
@@ -123,10 +123,10 @@ class SimpleReducer(Solver):
                 stack[-1][2] = remaining
                 neighbor = remaining[-1]
                 if neighbor == parent:
-                    remaining[-1] *= -1
+                    remaining[-1] = -2
                 elif visited[neighbor] and neighbor != parent:
                     min_reachable[current_node] = min(min_reachable[current_node], dfsNum[neighbor])
-                    remaining[-1] *= -1
+                    remaining[-1] = -2
                 elif not visited[neighbor]:
                     stack.append([neighbor, current_node, []])
 
@@ -145,7 +145,7 @@ class SimpleReducer(Solver):
         min_reachable = {node: -1 for node in graph.node_indices()}
         articulation_points = []
         dangling_nodes = []
-        find_articulation_points(start, None, 0)
+        find_articulation_points(start)
         dangling_nodes.extend([node for node in visited if not visited[node]])
         visited = {node: False for node in graph.node_indices()}
         for node, parent in articulation_points:
