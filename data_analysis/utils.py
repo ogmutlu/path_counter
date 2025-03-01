@@ -10,6 +10,11 @@ import numpy as np
 import pandas as pd
 import ast
 from path_counter.instance import Instance
+from path_counter.edge_orderer import PathDecompOrderer
+from sage.graphs.graph import Graph
+from sage.graphs.graph_decompositions.tree_decomposition import treewidth
+from signal import signal, alarm, SIGALRM
+
 
 
 def load_instances(directory):
@@ -75,61 +80,31 @@ def plot_max_length_distribution(instances):
     plt.show()
 
 def approximate_pathwidth(G):
-    """
-    Approximates pathwidth of a networkx graph using minimum degree heuristic.
-    Returns tuple (width, path_decomposition).
-    
-    Algorithm:
-    1. Start with lowest degree vertex
-    2. Add to path decomposition 
-    3. Update neighbors' degrees
-    4. Repeat until all vertices processed
-    """
-    if len(G) == 0:
-        return 0, []
-        
-    H = G.copy()
-    
-    # Track max bag size 
-    width = 0
-    
-    # Path decomposition as list of bags
-    decomp = []
-    
-    # Current bag
-    current_bag = set()
+    orderer = PathDecompOrderer(algorithm='sage')
+    return orderer.sage_path_decomposition(G)[0]
 
-    while H.node_indices():
-        # Find minimum degree vertex
-        min_deg_node = min(H.node_indices(), key=lambda x: H.degree(x))
+def approximate_treewidth(G):
+    rxgraph = G
+    # G = Graph(weighted=True)
+    # G.add_edges(list(rxgraph.edge_list()))
+    # try:  
+    #     # Try using tdlib with a 10 seconds timeout
+    #     class TimeoutException(Exception): pass
+    #     def timeout_handler(signum, frame): raise TimeoutException()
+    #     signal(SIGALRM, timeout_handler)
+    #     alarm(10)
+    #     decomp = treewidth(G, algorithm='tdlib', certificate=True, nice=True)
+    #     tw = G.treewidth()
+    #     print(f"Created a tree decomposition with width {tw}")
+    #     alarm(0)
         
-        # Add vertex and its neighbors to current bag
-        neighbors = set(H.neighbors(min_deg_node))
-        current_bag.update([min_deg_node])
-        current_bag.update(neighbors)
-        
-        # Track maximum width
-        width = max(width, len(current_bag))
-        
-        # Add bag to path
-        decomp.append(set(current_bag))
-        
-        # Remove processed vertex
-        H.remove_node(min_deg_node)
-        
-        # Remove neighbors that have all their neighbors in current bag
-        neighbors_to_remove = set()
-        for n in neighbors:
-            if set(H.neighbors(n)).issubset(current_bag):
-                neighbors_to_remove.add(n)
-                
-        H.remove_nodes_from(list(neighbors_to_remove))
-        
-        # Update current bag
-        current_bag.difference_update([min_deg_node])
-        current_bag.difference_update(neighbors_to_remove)
-        
-    return width - 1, decomp
+    # except (TimeoutException, Exception) as e:
+    #     print(f"Error computing treewidth with DPSolver: {e}")
+    nx_graph = nx.from_edgelist(list(rxgraph.edge_list()))
+    tw, _ = nx.approximation.treewidth_min_degree(nx_graph)
+    print(f"Using mindeg instead. Created a tree decomposition with width {tw}")
+
+    return tw
 
 
 def calculate_graph_statistics(instance):
@@ -141,6 +116,7 @@ def calculate_graph_statistics(instance):
     max_length = instance.max_length
     node_count = graph.num_nodes()
     edge_count = graph.num_edges()
+    print(file_name)
 
     if isinstance(graph, rx.PyGraph):
         degree_sequence = [graph.degree(i) for i in graph.node_indices()]
@@ -167,10 +143,13 @@ def calculate_graph_statistics(instance):
     girth = 0 if nx_graph.is_directed() else nx.girth(nx_graph)
     #solution = len(rx.all_simple_paths(graph, instance.start, instance.target, 0, instance.max_length))
 
+    excluded_pathwidth = ['matpower-case_ACTIVSg2000-901.col', 'feature_test_handles_low_length_delta.col']
     # Approximate treewidth computation
     try:
-        treewidth, _ = nx.approximation.treewidth_min_degree(nx_graph)
-        pathwidth, _ = approximate_pathwidth(graph)
+        if file_name in excluded_pathwidth:
+            raise Exception("Excluded from pathwidth computation")
+        treewidth = approximate_treewidth(graph)
+        pathwidth = approximate_pathwidth(graph)
     except Exception as e:
         print(f"{e}")
         treewidth = None  # Assign None if computation fails
