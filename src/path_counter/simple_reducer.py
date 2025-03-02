@@ -80,6 +80,8 @@ class SimpleReducer(Solver):
         print(f"Reduced {instance.graph.num_nodes() - graph.num_nodes()} nodes from graph.")
         self.prune_dangling(result);
         self.remove_unreachable_vertices(result)
+        if result.max_length >= result.graph.num_nodes() - 1:
+            result.max_length = (1 << 16) - 1
         return result
 
     def prune_dangling(self, instance: Instance):

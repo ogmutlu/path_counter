@@ -6,12 +6,12 @@ from sage.graphs.graph_decompositions.vertex_separation import path_decompositio
 
 class EdgeOrderer:
 
-    def order_edges(self, instance: Instance) -> list[tuple[int, int]]:
+    def order_edges(self, instance: Instance) -> tuple[int,list[tuple[int, int]]]:
         raise NotImplementedError
     
     def measure_max_frontier_size(self, instance: Instance) -> int:
         """Measure the maximum frontier size of the instance"""
-        edge_list = self.order_edges(instance)
+        pw, edge_list = self.order_edges(instance)
         m = len(edge_list)
         forward_vertices = [set() for _ in range(m)]
         backward_vertices = [set() for _ in range(m)]
@@ -31,9 +31,9 @@ class EdgeOrderer:
         return max(len(frontier) for frontier in frontiers)
             
 
-class DefaultOrderer(EdgeOrderer): 
+class DefaultOrderer(EdgeOrderer):
     def order_edges(self, instance):
-        return list(instance.graph.edge_list())   
+        return -1, list(instance.graph.edge_list())
 
 
 class PathDecompOrderer(EdgeOrderer):
@@ -131,18 +131,18 @@ class PathDecompOrderer(EdgeOrderer):
                 for v in bag:
                     if u < v and G.has_edge(u, v) and (u, v) not in seen_edges:
                         edge_ordering.append((u, v))
-                        seen_edges.add((u, v))            
+                        seen_edges.add((u, v))
         return edge_ordering
 
 
-    def order_edges(self, instance):  
+    def order_edges(self, instance):
         """Order edges based on path decomposition."""
         if self.algorithm == 'sage':
             pw, decomp = self.sage_path_decomposition(instance.graph)
         elif self.algorithm == 'mindeg':
             pw, decomp = self.approximate_pathwidth_mindeg(instance.graph)
             
-        return self.create_edge_ordering(instance.graph, instance.start, instance.target, decomp) 
+        return pw, self.create_edge_ordering(instance.graph, instance.start, instance.target, decomp) 
     
 class BFSOrderer(EdgeOrderer):
     def order_edges(self, instance):
@@ -163,4 +163,4 @@ class BFSOrderer(EdgeOrderer):
                     visited.add(neighbor)
                     queue.append(neighbor)
 
-        return edges
+        return -1, edges

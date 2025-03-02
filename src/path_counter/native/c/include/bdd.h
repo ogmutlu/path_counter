@@ -12,7 +12,11 @@ typedef struct BDDNode
 		uint64_t *path_counts;
 		uint16_t *mate;
 	};
-	uint64_t path_count;
+	union
+	{
+		uint64_t path_count;
+		uint64_t *direct_path_counts;
+	};
 	struct BDDNode *hi;
 
 	uint16_t edge_length;

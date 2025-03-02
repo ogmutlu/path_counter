@@ -21,6 +21,8 @@
 #define HI_NODE (1)
 #define HI_ONE (2)
 
+#define PATH_COUNT_ARRAY (UINT16_MAX)
+
 typedef struct
 {
 	uint16_t added[2];
@@ -37,12 +39,14 @@ static inline int adjust_frontier(uint16_t* mate, uint16_t mate_length, uint16_t
 static inline uint16_t find_set_bits(uint64_t bitmap, uint16_t* indices, uint16_t index_offset);
 static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t* mate,
     uint16_t mate_length, Edge edge, uint16_t max_length, char seen_terminals);
+static inline void add_path_counts(BDDNode *node, BDDNode *child, uint16_t edge_length);
 
 unsigned __int128 count_paths(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target, uint16_t max_length)
 {
 	if (edge_count == 0)
 		return 0;
+	printf("Graph may feature excessively long paths, frontier size is small.\nRunning high-memory BDD constructor...\n");
 
 	uint16_t vertex_count = normalize_vertices(edge_list, edge_count, start, target);
 	uint16_t* frontier_map;
@@ -50,11 +54,6 @@ unsigned __int128 count_paths(
 	uint16_t initial_terminals_bitmap = 0;
 	uint16_t mate_length = create_frontier_mapping(edge_list, edge_count, vertex_count,
 	    &frontier_map, &frontier_diffs, &initial_terminals_bitmap);
-	// printf("Start: %u, Target: %u\n", start, target);
-	// for (size_t i = 0; i < edge_count; ++i)
-	//{
-	//	printf("Edge %lu: %u -- %u (%u)\n", i, edge_list[i].u, edge_list[i].v, edge_list[i].weight);
-	// }
 	printf("Maximum frontier size: %i\n", mate_length);
 
 	HashTable* current_table = new_hash(mate_length);
@@ -80,8 +79,6 @@ unsigned __int128 count_paths(
 		mate_tmp[frontier_map[1]] = frontier_map[0];
 		break;
 	}
-	// mate_tmp[0] = 1;
-	// mate_tmp[1] = 0;
 
 	BDDNode* root = insert_hash(prev_table, mate_tmp, &duplicate);
 	root->ref_count = 1;
@@ -187,6 +184,296 @@ unsigned __int128 count_paths(
 		printf("Found paths exceeding maximum length. Running full counter...\n");
 		return count_and_free(root, max_length);
 	}
+}
+
+unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
+                     uint16_t target)
+{
+	if (edge_count == 0)
+		return 0;
+	printf("Path length constraint void.\nRunning low-memory direct counter...\n");
+
+	uint16_t vertex_count = normalize_vertices(edge_list, edge_count, start, target);
+	uint16_t* frontier_map;
+	FrontierDiff* frontier_diffs;
+	uint16_t initial_terminals_bitmap = 0;
+	uint16_t mate_length = create_frontier_mapping(edge_list, edge_count, vertex_count,
+	    &frontier_map, &frontier_diffs, &initial_terminals_bitmap);
+	printf("Maximum frontier size: %i\n", mate_length);
+
+	HashTable* current_table = new_hash(mate_length);
+	HashTable* prev_table = new_hash(mate_length);
+	uint16_t* mate_tmp = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
+	for (uint16_t i = 0; i < mate_length; ++i)
+		mate_tmp[i] = i;
+	char seen_terminals = 0;
+	char duplicate = 0;
+	switch (initial_terminals_bitmap)
+	{
+	case START_TERMINAL:
+		seen_terminals = 1;
+		mate_tmp[frontier_map[0]] = UNPAIRED_TERMINAL;
+		break;
+	case TARGET_TERMINAL:
+		seen_terminals = 1;
+		mate_tmp[frontier_map[1]] = UNPAIRED_TERMINAL;
+		break;
+	case BOTH_TERMINALS:
+		seen_terminals = 2;
+		mate_tmp[frontier_map[0]] = frontier_map[1];
+		mate_tmp[frontier_map[1]] = frontier_map[0];
+		break;
+	}
+
+	uint64_t result = 0;
+	BDDNode* root = insert_hash(prev_table, mate_tmp, &duplicate);
+	root->path_count = 1;
+	root->min_edges = 0;
+
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		printf("Processing edge [%zu/%i] with table size %lu...\n", i + 1, edge_count,
+		    size_hash(prev_table));
+		char previously_seen_terminals = seen_terminals;
+		if (frontier_diffs[i].added[0] <= 1)
+			++seen_terminals;
+		if (frontier_diffs[i].added[1] <= 1)
+			++seen_terminals;
+		HashIterator* iter = begin_hash_iter(prev_table);
+		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
+		{
+			mate_tmp = node->mate;
+			if (!adjust_frontier(mate_tmp, mate_length, frontier_map, &frontier_diffs[i],
+			        previously_seen_terminals))
+			{
+				free(mate_tmp);
+				free(node);
+				continue;
+			}
+
+			if (i < edge_count - 1)
+			{
+				BDDNode *lo = insert_hash(current_table, mate_tmp, &duplicate);
+				lo->path_count = duplicate ? lo->path_count + node->path_count : node->path_count;
+				lo->min_edges = 0;
+			}
+
+			char hi = valid_hi_node(frontier_map, node, mate_tmp, mate_length, edge_list[i],
+			    UINT16_MAX, seen_terminals);
+			if (hi == HI_ONE)
+			{
+				result += node->path_count;
+			}
+			else if (hi == HI_NODE && i < edge_count - 1)
+			{
+				uint16_t *hi_mate;
+				if (duplicate)
+					hi_mate = mate_tmp;
+				else
+				{
+					hi_mate = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
+					memcpy(hi_mate, mate_tmp, mate_length * sizeof(uint16_t));
+					mate_tmp = hi_mate;
+				}
+				uint16_t u = frontier_map[edge_list[i].u];
+				uint16_t v = frontier_map[edge_list[i].v];
+				uint16_t u_end = hi_mate[u];
+				uint16_t v_end = hi_mate[v];
+				hi_mate[u] = PATH_MIDDLE;
+				hi_mate[v] = PATH_MIDDLE;
+				if (u_end == UNPAIRED_TERMINAL)
+					hi_mate[v_end] = UNPAIRED_TERMINAL;
+				else if (v_end == UNPAIRED_TERMINAL)
+					hi_mate[u_end] = UNPAIRED_TERMINAL;
+				else
+				{
+					hi_mate[u_end] = v_end;
+					hi_mate[v_end] = u_end;
+				}
+				BDDNode *hi = insert_hash(current_table, hi_mate, &duplicate);
+				hi->min_edges = 0;
+				hi->path_count = duplicate ? hi->path_count + node->path_count : node->path_count;
+			}
+			if (duplicate)
+				free(mate_tmp);
+			free(node);
+			duplicate = 0;
+		}
+		free(iter);
+		clear_hash(prev_table);
+		HashTable* tmp = prev_table;
+		prev_table = current_table;
+		current_table = tmp;
+	}
+
+	free_hash(prev_table);
+	free_hash(current_table);
+	return result;
+}
+
+unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
+                     uint16_t target, uint16_t max_length)
+{
+	if (edge_count == 0)
+		return 0;
+	printf("Graph may feature excessively long paths, frontier size is large.\nRunning low-memory direct counter...\n");
+
+	uint16_t vertex_count = normalize_vertices(edge_list, edge_count, start, target);
+	uint16_t* frontier_map;
+	FrontierDiff* frontier_diffs;
+	uint16_t initial_terminals_bitmap = 0;
+	uint16_t mate_length = create_frontier_mapping(edge_list, edge_count, vertex_count,
+	    &frontier_map, &frontier_diffs, &initial_terminals_bitmap);
+	printf("Maximum frontier size: %i\n", mate_length);
+
+	HashTable* current_table = new_hash(mate_length);
+	HashTable* prev_table = new_hash(mate_length);
+	uint16_t* mate_tmp = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
+	for (uint16_t i = 0; i < mate_length; ++i)
+		mate_tmp[i] = i;
+	char seen_terminals = 0;
+	char duplicate = 0;
+	switch (initial_terminals_bitmap)
+	{
+	case START_TERMINAL:
+		seen_terminals = 1;
+		mate_tmp[frontier_map[0]] = UNPAIRED_TERMINAL;
+		break;
+	case TARGET_TERMINAL:
+		seen_terminals = 1;
+		mate_tmp[frontier_map[1]] = UNPAIRED_TERMINAL;
+		break;
+	case BOTH_TERMINALS:
+		seen_terminals = 2;
+		mate_tmp[frontier_map[0]] = frontier_map[1];
+		mate_tmp[frontier_map[1]] = frontier_map[0];
+		break;
+	}
+	uint64_t result = 0;
+	BDDNode* root = insert_hash(prev_table, mate_tmp, &duplicate);
+	root->path_count = 1;
+	root->min_edges = 0;
+	root->max_edges = 0;
+
+	for (size_t i = 0; i < edge_count; ++i)
+	{
+		printf("Processing edge [%zu/%i] with table size %lu...", i + 1, edge_count,
+		    size_hash(prev_table));
+		char previously_seen_terminals = seen_terminals;
+		if (frontier_diffs[i].added[0] <= 1)
+			++seen_terminals;
+		if (frontier_diffs[i].added[1] <= 1)
+			++seen_terminals;
+		HashIterator* iter = begin_hash_iter(prev_table);
+		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
+		{
+			mate_tmp = node->mate;
+			if (!adjust_frontier(mate_tmp, mate_length, frontier_map, &frontier_diffs[i],
+			        previously_seen_terminals))
+			{
+				node->lo = BDD_ZERO;
+				free(mate_tmp);
+				continue;
+			}
+
+			if (i < edge_count - 1)
+			{
+				node->lo = insert_hash(current_table, mate_tmp, &duplicate);
+				node->lo->min_edges = fast_min(node->lo->min_edges, node->min_edges);
+				node->lo->max_edges = fast_max(node->lo->max_edges, node->max_edges);
+				node->lo->path_count = 0;
+			}
+			else
+			{
+				node->lo = BDD_ZERO;
+			}
+
+			char hi = valid_hi_node(frontier_map, node, mate_tmp, mate_length, edge_list[i],
+			    max_length, seen_terminals);
+			if (hi == HI_ONE)
+			{
+				node->hi = BDD_ONE;
+			}
+			else if (hi == HI_NODE && i < edge_count - 1)
+			{
+				uint16_t *hi_mate;
+				if (duplicate)
+					hi_mate = mate_tmp;
+				else
+				{
+					hi_mate = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
+					memcpy(hi_mate, mate_tmp, mate_length * sizeof(uint16_t));
+					mate_tmp = hi_mate;
+				}
+				uint16_t u = frontier_map[edge_list[i].u];
+				uint16_t v = frontier_map[edge_list[i].v];
+				uint16_t u_end = hi_mate[u];
+				uint16_t v_end = hi_mate[v];
+				hi_mate[u] = PATH_MIDDLE;
+				hi_mate[v] = PATH_MIDDLE;
+				if (u_end == UNPAIRED_TERMINAL)
+					hi_mate[v_end] = UNPAIRED_TERMINAL;
+				else if (v_end == UNPAIRED_TERMINAL)
+					hi_mate[u_end] = UNPAIRED_TERMINAL;
+				else
+				{
+					hi_mate[u_end] = v_end;
+					hi_mate[v_end] = u_end;
+				}
+				node->hi = insert_hash(current_table, hi_mate, &duplicate);
+				node->hi->min_edges
+				    = fast_min(node->hi->min_edges, node->min_edges + edge_list[i].weight);
+				node->hi->max_edges
+				    = fast_max(node->hi->max_edges, fast_min(node->max_edges + edge_list[i].weight, max_length));
+				node->hi->path_count = 0;
+			}
+			if (duplicate)
+				free(mate_tmp);
+			duplicate = 0;
+		}
+		free(iter);
+
+		printf(" Counting...\n");
+		iter = begin_hash_iter(prev_table);
+		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
+		{
+			if (node->lo != BDD_ZERO)
+			{
+				add_path_counts(node, node->lo, 0);
+			}
+			if (node->hi != BDD_ZERO)
+			{
+				if (node->hi == BDD_ONE)
+				{
+					if (node->ref_count == PATH_COUNT_ARRAY)
+					{
+						size_t end = fast_min(node->max_edges, max_length - edge_list[i].weight);
+						for (size_t i = 0; i <= (uint16_t) (end - node->min_edges); ++i)
+							result += node->direct_path_counts[i];
+					}
+					else
+						result += node->path_count;
+				}
+				else
+				{
+					add_path_counts(node, node->hi, edge_list[i].weight);
+				}
+			}
+			if (node->ref_count == PATH_COUNT_ARRAY)
+				free(node->direct_path_counts);
+			free(node);
+		}
+		free(iter);
+
+		clear_hash(prev_table);
+		HashTable* tmp = prev_table;
+		prev_table = current_table;
+		current_table = tmp;
+	}
+
+	free_hash(prev_table);
+	free_hash(current_table);
+	return result;
 }
 
 /**
@@ -445,49 +732,31 @@ static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t
 	}
 	else
 	{
-		return 1;
+		return HI_NODE;
 	}
 }
 
-int main(int argc, char** argv)
+static inline void add_path_counts(BDDNode *node, BDDNode *child, uint16_t edge_length)
 {
-	Edge test_graph[] = {
-		{ 0, 1, 1 },
-		{ 1, 2, 1 },
-		{ 1, 4, 1 },
-		{ 1, 5, 1 },
-		{ 2, 3, 1 },
-		{ 3, 7, 1 },
-		{ 4, 6, 1 },
-		{ 5, 6, 1 },
-		{ 6, 7, 1 },
-	};
-	uint32_t cnt = sizeof(test_graph) / sizeof(Edge);
-	uint16_t start = 7;
-	uint16_t target = 6;
-	uint64_t path_count = count_paths(test_graph, cnt, start, target, 10);
-	printf("Path count: %lu\n", path_count);
-	// uint16_t vcnt = normalize_vertices(test_graph, cnt, &start, &target);
-	// for (size_t i = 0; i < cnt; ++i)
-	//{
-	//	printf("Edge: %i -- %i\n", test_graph[i].u, test_graph[i].v);
-	// }
-	// uint16_t* frontier_map;
-	// FrontierDiff* frontier_diffs;
-	// uint16_t max_frontier_size
-	//     = create_frontier_mapping(test_graph, cnt, vcnt, &frontier_map, &frontier_diffs);
-	// printf("Maximum frontier size: %i\n", max_frontier_size);
-	// for (size_t i = 0; i < cnt; ++i)
-	//{
-	//	printf("Edge: %i -- %i\n", test_graph[i].u, test_graph[i].v);
-	//	printf("Added frontier vertices: %i, %i\n", frontier_diffs[i].added[0],
-	//	    frontier_diffs[i].added[1]);
-	//	printf("Removed frontier vertices: %i, %i\n", frontier_diffs[i].removed[0],
-	//	    frontier_diffs[i].removed[1]);
-	// }
-
-	// for (size_t i = 0; i < vcnt; ++i)
-	//{
-	//	printf("Vertex mapping: %i -> %i\n", (uint16_t)i, frontier_map[i]);
-	// }
+	if (child->min_edges == child->max_edges)
+		child->path_count += (node->min_edges == node->max_edges) ? node->path_count : node->direct_path_counts[0];
+	else
+	{
+		if (child->ref_count == 0)
+		{
+			child->ref_count = PATH_COUNT_ARRAY;
+			child->direct_path_counts = calloc(child->max_edges - child->min_edges + 1, sizeof(uint64_t));
+		}
+		if (node->ref_count != PATH_COUNT_ARRAY)
+		{
+			child->direct_path_counts[node->min_edges + edge_length - child->min_edges] += node->path_count;
+		}
+		else
+		{
+			size_t s = node->min_edges + edge_length - child->min_edges;
+			size_t l = fast_min(node->max_edges - node->min_edges, child->max_edges - node->min_edges - edge_length);
+			for (size_t i = 0; i <= l; ++i)
+				child->direct_path_counts[i + s] += node->direct_path_counts[i];
+		}
+	}
 }
