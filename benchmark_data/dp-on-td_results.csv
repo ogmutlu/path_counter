@@ -1,34 +1,16 @@
-filepath,time,result,pathwidth,treewidth
-../path_counter/data/undirected/private/stanford-ca-GrQc-4-3.col,0.6828882694244385,"['Reduced 3 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Created a tree decomposition with width 1', '1']",1,1.0
-../path_counter/data/undirected/private/stanford-ca-CondMat-26-18.col,0.6339626312255859,"['Reduced 25 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Created a tree decomposition with width 1', '1']",1,1.0
-../path_counter/data/undirected/private/feature_test_handles_cut.col,0.9259707927703857,"['Reduced 0 nodes from graph.', 'Pruned 499 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 0 degree-2 vertices in graph.', 'Created a tree decomposition with width 2', '4']",2,2.0
-../path_counter/data/undirected/private/stanford-ca-CondMat-423-232.col,0.616302490234375,"['Reduced 362 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 42 degree-2 vertices in graph.', 'Created a tree decomposition with width 3', '48']",3,3.0
-../path_counter/data/undirected/private/topologyzoo-k_o-23.col,0.6257624626159668,"['Reduced 9 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 32 degree-2 vertices in graph.', 'Created a tree decomposition with width 3', '816']",4,3.0
-../path_counter/data/undirected/public/topologyzoo-k_o-12.col,0.622244119644165,"['Reduced 0 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 8 degree-2 vertices in graph.', 'Created a tree decomposition with width 3', '30']",3,3.0
-../path_counter/data/undirected/public/stanford-ca-CondMat-423-206.col,0.6380820274353027,"['Reduced 362 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 42 degree-2 vertices in graph.', 'Created a tree decomposition with width 3', '48']",3,3.0
-../path_counter/data/undirected/public/stanford-feather-lastfm-social-234-114.col,0.5994277000427246,"['Reduced 177 nodes from graph.', 'Pruned 5 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 33 degree-2 vertices in graph.', 'Created a tree decomposition with width 3', '46']",4,3.0
-../path_counter/data/undirected/private/stanford-Oregon-1-601-585.col,0.6330704689025879,"['Reduced 548 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 24 degree-2 vertices in graph.', 'Created a tree decomposition with width 4', '423']",5,4.0
-../path_counter/data/undirected/public/stanford-as-733-610-465.col,1.539975881576538,"['Reduced 526 nodes from graph.', 'Pruned 0 nodes from graph.', 'Pruned 0 unreachable nodes from graph.', 'Contracted 32 degree-2 vertices in graph.', 'Created a tree decomposition with width 5', '11444']",6,5.0
-../path_counter/data/undirected/public/topologyzoo-k_o-132.col,timeout,,6,5.0
-../path_counter/data/undirected/public/stanford-as-733-1003-776.col,timeout,,7,6.0
-../path_counter/data/undirected/public/stanford-Oregon-1-1085-384.col,timeout,,10,9.0
-../path_counter/data/undirected/private/rocketfuel-k_o-119.col,timeout,,8,
-../path_counter/data/undirected/private/rocketfuel-k_o-162.col,timeout,,8,
-../path_counter/data/undirected/public/matpower-case_ACTIVSg200-140.col,timeout,,8,
-../path_counter/data/undirected/private/benchmark2.col,timeout,,9,
-../path_counter/data/undirected/private/rocketfuel-k_o-160.col,timeout,,9,
-../path_counter/data/undirected/private/stanford-Oregon-1-1085-956.col,timeout,,10,
-../path_counter/data/undirected/private/matpower-case_ACTIVSg500-429.col,timeout,,10,
-../path_counter/data/undirected/private/stanford-musae-wiki_chameleon-245-72.col,timeout,,10,
-../path_counter/data/undirected/private/stanford-feather-lastfm-social-508-90.col,timeout,,10,
-../path_counter/data/undirected/public/matpower-case_ACTIVSg500-127.col,timeout,,10,
-../path_counter/data/undirected/public/stanford-musae-wiki_chameleon-245-92.col,timeout,,10,
-../path_counter/data/undirected/public/matpower-case_ACTIVSg500-392.col,timeout,,10,
-../path_counter/data/undirected/public/stanford-feather-lastfm-social-508-178.col,timeout,,10,
-../path_counter/data/undirected/private/stanford-feather-lastfm-social-508-368.col,timeout,,11,
-../path_counter/data/undirected/public/stanford-musae-wiki_crocodile-1311-1200.col,timeout,,11,
-../path_counter/data/undirected/public/stanford-ego-Facebook-235-177.col,timeout,,11,
-../path_counter/data/undirected/public/stanford-musae-wiki_crocodile-1311-636.col,timeout,,11,
-../path_counter/data/undirected/private/stanford-ego-Facebook-235-165.col,timeout,,12,
-../path_counter/data/undirected/public/stanford-ego-Facebook-235-167.col,timeout,,13,
-../path_counter/data/undirected/public/topologyzoo-k_o-169.col,timeout,,11,
+filepath,time,time_wout_prep,result,pathwidth
+../path_counter/data/undirected/private/stanford-ca-GrQc-4-3.col,0.3835484981536865,0.05974078178405762,1.0,1
+../path_counter/data/undirected/private/stanford-ca-CondMat-26-18.col,0.3762857913970947,0.05514264106750488,1.0,1
+../path_counter/data/undirected/private/feature_test_handles_cut.col,2.797466278076172,0.05729031562805176,4.0,2
+../path_counter/data/undirected/private/stanford-ca-CondMat-423-232.col,0.3982574939727783,0.06832575798034668,48.0,3
+../path_counter/data/undirected/private/feature_test_handles_high_count.col,error,error,,3
+../path_counter/data/undirected/public/topologyzoo-k_o-12.col,0.39994144439697266,0.05759143829345703,30.0,3
+../path_counter/data/undirected/public/stanford-ca-CondMat-423-206.col,0.3776514530181885,0.05735945701599121,48.0,3
+../path_counter/data/undirected/private/topologyzoo-k_o-23.col,0.3865940570831299,0.06238293647766113,816.0,4
+../path_counter/data/undirected/public/stanford-feather-lastfm-social-234-114.col,0.3788759708404541,0.06066322326660156,46.0,4
+../path_counter/data/undirected/private/feature_test_handles_low_pathwidth.col,timeout,timeout,,5
+../path_counter/data/undirected/private/stanford-Oregon-1-601-585.col,0.41632819175720215,0.07104349136352539,423.0,5
+../path_counter/data/undirected/public/topologyzoo-k_o-132.col,timeout,timeout,,6
+../path_counter/data/undirected/public/stanford-as-733-610-465.col,1.5101754665374756,0.9812655448913574,11444.0,6
+../path_counter/data/undirected/public/stanford-as-733-1003-776.col,timeout,timeout,,7
+../path_counter/data/undirected/private/rocketfuel-k_o-160.col,timeout,timeout,,8
