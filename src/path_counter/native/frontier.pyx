@@ -10,6 +10,7 @@ from path_counter.instance import Instance
 from path_counter.solver import WeightedSolver
 from path_counter.edge_orderer import EdgeOrderer, BFSOrderer, PathDecompOrderer
 import rustworkx as rx
+import time
 
 class NativeFrontierSolver(WeightedSolver):
 
@@ -30,6 +31,11 @@ class NativeFrontierSolver(WeightedSolver):
             c_edge_list[i].v = v
             c_edge_list[i].weight = w if w is not None else 1
 
+        self.end_preprocess = time.time()
+
         result = count_paths(c_edge_list, len(weighted_edge_list), instance.start, instance.target, instance.max_length)
         free(c_edge_list)
         return result
+
+    def get_prepocessing_end_time_point(self):
+        return self.end_preprocess

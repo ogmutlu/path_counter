@@ -32,6 +32,9 @@ class Solver:
 
     def is_weighted(self) -> bool:
         return False
+    
+    def get_prepocessing_end_time_point(self):
+        return None
 
 class WeightedSolver(Solver):
     """

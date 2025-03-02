@@ -35,6 +35,9 @@ class SimpleReducer(Solver):
         if inst.start not in inst.graph.node_indices():
             return [0] * inst.max_length
         return self.solver.solveLengths(inst)
+    
+    def get_prepocessing_end_time_point(self):
+        return self.solver.get_prepocessing_end_time_point()
 
     def reduce(self, instance: Instance) -> Instance:
         graph = copy.deepcopy(instance.graph)
@@ -203,6 +206,9 @@ class SimpleWeightedReducer(SimpleReducer, WeightedSolver):
         if inst.start not in inst.graph.node_indices():
             return [0] * inst.max_length
         return self.solver.solveLengths(inst)
+    
+    def get_prepocessing_end_time_point(self):
+        return self.solver.get_prepocessing_end_time_point()
 
     def reduce(self, instance):
         inst = SimpleReducer.reduce(self, instance)

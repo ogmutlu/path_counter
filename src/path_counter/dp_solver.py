@@ -2,6 +2,7 @@ from path_counter.solver import WeightedSolver
 from path_counter.instance import Instance
 from path_counter.dp_on_td import visit_bag
 from path_counter.tree_decomp import create_tree_decomp
+import time
 
 class DPSolver(WeightedSolver):
 
@@ -9,6 +10,7 @@ class DPSolver(WeightedSolver):
         if len(instance.graph.edge_list()) == 0:
             return 0
         td = create_tree_decomp(instance)
+        self.end_preprocess = time.time()
         res = td.visit(visit_bag)
         return res.count()
     
@@ -23,6 +25,10 @@ class DPSolver(WeightedSolver):
     
     def solvePaths(self, instance):
         raise NotImplementedError
+    
+    def get_prepocessing_end_time_point(self):
+        return self.end_preprocess
+
 
 if __name__ == "__main__":
     import rustworkx as rx

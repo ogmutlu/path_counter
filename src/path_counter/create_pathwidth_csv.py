@@ -1,17 +1,10 @@
 from path_counter.edge_orderer import PathDecompOrderer
 import os
-from path_counter.dp_solver import DPSolver
 import timeout_decorator
 from path_counter.instance import Instance  
 from path_counter.frontier_solver import FrontierSolver
-from path_counter.graphillion_solver import GraphillionSolver
-import time
-import random
-from path_counter.simple_reducer import SimpleReducer
 from path_counter.simple_reducer import SimpleWeightedReducer
 import sys
-import rustworkx as rx
-import pandas as pd
 
 save_filename = 'pathwidths.csv'
 if os.path.exists(save_filename):
@@ -25,7 +18,7 @@ test_files = [ "../path_counter/data/undirected/private/" + file_name for file_n
 reducer = SimpleWeightedReducer(FrontierSolver())
 
 sorted_files = {}
-excluded = ['../path_counter/data/undirected/public/matpower-case_ACTIVSg2000-901.col', '../path_counter/data/undirected/private/feature_test_handles_low_length_delta.col']
+excluded = ['../path_counter/data/undirected/private/feature_test_handles_low_length_delta.col',]
 for file_path in test_files:
     try:
         @timeout_decorator.timeout(30)
@@ -54,7 +47,7 @@ import pandas as pd
 
 with open(save_filename, 'w', newline='') as csvfile:
     writer = csv.writer(csvfile)
-    writer.writerow(['Filename', 'Pathwidth'])  # Write header
+    writer.writerow(['filepath', 'pathwidth'])  # Write header
     
     for filepath, values in sorted_files.items():
         filename = filepath

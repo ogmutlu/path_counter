@@ -14,8 +14,8 @@ from path_counter.cut_reducer import CutReducer
 from path_counter.dp_solver import DPSolver
 from path_counter.node_dp_solver import NodeDPSolver
 
-time_elapsed = time.time() - start_time
-print(f"Time elapsed for imports: {time_elapsed}")
+imports_time_point = time.time()
+
 def main():
 
     parser = argparse.ArgumentParser()
@@ -42,7 +42,12 @@ def main():
         return
     solver = solvers[args.solver]
     result = solver.solve(inst)
-    print(result)
+    print(f"RESULT_MARKER:{result}")
+    preprocessing_end_time_point = solver.get_prepocessing_end_time_point()
+    if preprocessing_end_time_point is not None:
+        print(f"PREPROCESSING_TIME_MARKER:{preprocessing_end_time_point}")
+    else:
+        print(f"PREPROCESSING_TIME_MARKER:{imports_time_point}")
 
 if __name__ == "__main__":
     main()

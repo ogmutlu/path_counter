@@ -8,6 +8,7 @@ from path_counter.edge_orderer import DefaultOrderer
 from path_counter.edge_orderer import PathDecompOrderer
 from path_counter.edge_orderer import BFSOrderer
 import rustworkx as rx
+import time 
 
 class FrontierSolver(WeightedSolver):
     def __init__(self, orderer: EdgeOrderer = PathDecompOrderer(), optimized: str = "dict"):
@@ -24,6 +25,9 @@ class FrontierSolver(WeightedSolver):
             construction = MateArrayConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
         else:
             construction = ZDDConstruction(weighted_edge_list, instance.start, instance.target, instance.max_length)
+
+        self.end_preprocess = time.time()
+
         root = construction.construct_zdd()
         zdd = construction.zdd
         return zdd.count(root)
@@ -51,5 +55,8 @@ class FrontierSolver(WeightedSolver):
                 lengths[len(path)-1] += 1
                 
         return lengths
+    
+    def get_prepocessing_end_time_point(self):
+        return self.end_preprocess
     
 
