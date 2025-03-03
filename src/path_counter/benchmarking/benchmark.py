@@ -2,7 +2,6 @@ import pandas as pd
 import subprocess
 import time
 import os
-import networkx as nx
 
 solvers = {
     "dfs",
@@ -23,7 +22,7 @@ csv_directory = './benchmark_data/'
 
 results = pd.read_csv(csv_directory + f'{SOLVER}_results.csv') if os.path.exists(csv_directory + f'{SOLVER}_results.csv') else pd.DataFrame()
 
-for filepath in pathwidth_df['filepath'][:15]:
+for filepath in pathwidth_df['filepath']:
     if os.path.exists(csv_directory + f'{SOLVER}_results.csv'):
         if filepath in results['filepath'].values:
             print(f"Skipping {filepath} - already tested")
@@ -33,7 +32,7 @@ for filepath in pathwidth_df['filepath'][:15]:
         filepath_actual = filepath.replace("../", base_directory)
         output = subprocess.run(
             [python_directory, base_directory + 'path_counter/src/path_counter/main.py', '--solver', SOLVER, filepath_actual],
-            timeout=30,
+            timeout=600,
             capture_output=True,
             text=True,
             env=dict(os.environ, OMP_NUM_THREADS='1', MKL_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', NUMEXPR_NUM_THREADS='1')
@@ -81,16 +80,3 @@ for filepath in pathwidth_df['filepath'][:15]:
                         }])], ignore_index=True)
         
     results.to_csv(csv_directory + f'{SOLVER}_results.csv', index=False)
-
-# with open('native-benchmark-instances.txt', 'r') as f:
-#     filenames = f.read().splitlines()
-# filenames = ["../path_counter/" + f for f in filenames]
-    
-# missing = [f for f in filenames if f not in pathwidth_df['filepath'][:33].values]
-# if missing:
-#     print("Missing files in pathwidth_df:")
-#     for f in missing:
-#         print(f)
-# else:
-#     print("All files are included in pathwidth_df")
-# Parameters for random graphs

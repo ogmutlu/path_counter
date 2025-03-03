@@ -2,7 +2,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 # Set the column name as a variable
-TIME_COLUMN = 'time'
+TIME_COLUMN = 'time_wout_prep'
 
 # Solver configuration: label and file names
 solver_info = {
@@ -49,9 +49,13 @@ for label in solvers:
         current_results = solvers[label]['result'].fillna('').apply(
             lambda x: str(int(float(x))) if label == "Graphillion" and x != "" else str(x)
         )
-        print(current_results)
-        print(tldc_results)
         solvers[label].loc[current_results != tldc_results, TIME_COLUMN] = None
+        # Print instances where results differ
+        differing_indices = (current_results != tldc_results)
+        if differing_indices.any():
+            print(f"\nDiffering results for {label} vs TLDC:")
+            for idx in differing_indices[differing_indices].index:
+                print(f"  Instance {idx}: {label}={current_results[idx]}, TLDC={tldc_results[idx]}")
         
     
 

@@ -49,15 +49,19 @@ class PathDecompOrderer(EdgeOrderer):
         G = Graph(weighted=True)
         G.add_edges(set([(u,v) for (u,v) in rx_graph.edge_list() if u != v]))
         mindeg_pw, decomp_mindeg = self.approximate_pathwidth_mindeg(rx_graph) 
-        pw, L = path_decomposition(G, algorithm='BAB', verbose=True, 
-                                   upper_bound=mindeg_pw,
-                                   cut_off=mindeg_pw)
-        print(f"Found upper bound on pathwidth: {pw}, the upper bound from mindeg was {mindeg_pw}")
-        if pw > mindeg_pw or pw < 1:
-            print("Using mindeg instead")
-            return mindeg_pw, decomp_mindeg
-        decomp = linear_ordering_to_path_decomposition(G, L)
-        return pw, decomp
+        best_pw, best_decomp = mindeg_pw, decomp_mindeg
+        for i in range(5):
+            pw, L = path_decomposition(G, algorithm='BAB', verbose=True, 
+                                    upper_bound=mindeg_pw,
+                                    cut_off=mindeg_pw)
+            print(f"Found upper bound on pathwidth: {pw}, the upper bound from mindeg was {mindeg_pw}")
+            if pw >= best_pw or pw < 1:
+                print("Using previous best instead")
+            else:
+                best_decomp = linear_ordering_to_path_decomposition(G, L)
+                best_pw = pw
+
+        return best_pw, best_decomp
     
     def approximate_pathwidth_mindeg(self, G):
         """

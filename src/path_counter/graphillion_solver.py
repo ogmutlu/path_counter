@@ -33,7 +33,7 @@ class GraphillionSolver(Solver):
         v = instance.target
         k = instance.max_length
 
-        E, s, t = list(G.edge_list()), u, v
+        E, s, t = self.normalize_vertices(list(G.edge_list()), u, v)
         L = instance.max_length
         T = (s, t)
         if not E:

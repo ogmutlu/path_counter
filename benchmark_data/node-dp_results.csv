@@ -1,0 +1,10 @@
+filepath,time,time_wout_prep,result,pathwidth
+../path_counter/data/undirected/private/stanford-ca-GrQc-4-3.col,0.3720276355743408,0.11049103736877441,1,1
+../path_counter/data/undirected/private/stanford-ca-CondMat-26-18.col,error,error,,1
+../path_counter/data/undirected/private/feature_test_handles_cut.col,error,error,,2
+../path_counter/data/undirected/private/stanford-ca-CondMat-423-232.col,error,error,,3
+../path_counter/data/undirected/private/feature_test_handles_high_count.col,error,error,,3
+../path_counter/data/undirected/public/topologyzoo-k_o-12.col,error,error,,3
+../path_counter/data/undirected/public/stanford-ca-CondMat-423-206.col,error,error,,3
+../path_counter/data/undirected/private/topologyzoo-k_o-23.col,error,error,,4
+../path_counter/data/undirected/public/stanford-feather-lastfm-social-234-114.col,error,error,,4
