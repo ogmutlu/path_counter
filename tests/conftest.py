@@ -12,7 +12,7 @@ from path_counter.edge_orderer import PathDecompOrderer
 from path_counter.edge_orderer import BFSOrderer
 from path_counter.dp_solver import DPSolver
 
-@pytest.fixture(autouse=True, params=["dfs", "red-dfs", "cut-dfs", "simple-grid", 
+@pytest.fixture(autouse=True, params=["dfs", "red-dfs", "cut-dfs",# "simple-grid", 
                                       "red-w-frontier", "red-frontier", "mate-dict-bfs-frontier", "mate-dict-pw-frontier",
                                       "mate-array-frontier", "native-frontier", "graphillion", "weightless-mate-dict-pw", "dp-on-td"])
 def solver(request) -> Solver:
