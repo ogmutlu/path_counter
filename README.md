@@ -35,7 +35,6 @@ $ conda config --set channel_priority strict
 $ conda create -n sage sage python=3.12
 $ conda activate sage
 $ cd path_counter
-$ source ./bin/activate
 $ make
 ```
 
