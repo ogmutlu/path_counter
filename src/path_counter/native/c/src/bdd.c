@@ -6,14 +6,6 @@
 
 typedef unsigned __int128 bigint;
 
-/**
- * Determine the number of paths from the root node of a BDD tree to BDD_ONE nodes,
- * respecting max_length as the maximum number of HI edges.
- * Also frees all of the BDD nodes in the tree in the counting process.
- *
- * Only used by count_paths.
- * See definition of BDDNode in bdd.h.
- */
 bigint count_and_free(BDDNode* root, uint16_t max_length)
 {
 	if (root == BDD_ONE)
@@ -107,14 +99,6 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 	return root->path_count;
 }
 
-/**
- * Determine the number of paths from the root node of a BDD tree to BDD_ONE nodes.
- * Ignores the path length restriction and thus never uses the path_counts array.
- * Also frees all of the BDD nodes in the tree in the counting process.
- *
- * Only used by count_paths.
- * See definition of BDDNode in bdd.h.
- */
 unsigned __int128 count_and_free_all(BDDNode* root)
 {
 	if (root == BDD_ONE)
