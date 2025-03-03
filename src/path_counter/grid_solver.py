@@ -1,3 +1,5 @@
+from math import comb
+import numpy as np
 import rustworkx as rx
 from path_counter.instance import Instance
 from path_counter.solver import Solver
@@ -83,7 +85,7 @@ class GridSolver(Solver):
 
         
 
-    def solveLengths2(self, instance: Instance) -> list[int]:
+    def solveLengths_greedy(self, instance: Instance) -> list[int]:
         """
         Expects the input graph to be isomorphic to rx.generators.grid_graph(rows, cols)
 

@@ -1,15 +1,17 @@
-from collections import defaultdict
-from dataclasses import dataclass
 from typing import Callable, Set, Dict, List, Tuple, Optional
-from path_counter.zdd import ZDD, ZDDNode, zdd_to_digraph, draw_zdd
-from rustworkx.visualization import mpl_draw
-import rustworkx as rx
-from path_counter.instance import Instance
-from path_counter.dfs_rx import DFSSolver
-from path_counter.graphillion_solver import GraphillionSolver
+from path_counter.zdd import ZDD, ZDDNode, construct_canonical_zdd
 from array import array
 
+"""
+Implementation of the frontier-based approach using an array to store the mate information.
+Stores all the vertices in the array, which can be memory-inefficient for large graphs but
+has no overhead for adding and removing vertices.
+"""
+
 class ZDDNodeInfo:
+    """
+    Stores mate array and number of edges for a ZDD node.
+    """
     mate: array  # vertex -> degree
     noe: int            # number of edges
     zdd_node: ZDDNode       # the actual ZDD node
@@ -146,7 +148,7 @@ class ZDDConstruction:
                             current.zdd_node.hi = new.zdd_node
                         zdd_nodes.append(current.zdd_node)
             N[i%2] = {}
-        return self.construct_canonical_zdd(zdd_nodes)
+        return construct_canonical_zdd(self.zdd, zdd_nodes)
 
     def make_new_node(self, current: ZDDNodeInfo, i: int, x: int) -> Optional[ZDDNodeInfo]:
         v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
@@ -191,11 +193,6 @@ class ZDDConstruction:
 
     def update_node_info(self, current: ZDDNodeInfo, i: int, x: int):
         v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
-        #F = self.frontier(i - 1) #F_i-1
-
-        #for u in (v, w):
-        #    if not self.frontier_masks[i-1][u]:
-        #        current.mate[u] = u
 
         if x == 1:
             current.noe += weight if weight is not None else 1
@@ -215,71 +212,3 @@ class ZDDConstruction:
                 current.mate[current.mate[v]], current.mate[current.mate[w]] = current.mate[w], current.mate[v]
                 current.mate[v] = 0
                 current.mate[w] = 0
-            # elif current.mate[v] == -1 or current.mate[w] == -1:
-            #     current.mate[v] = -2
-            #     current.mate[w] = -2
-
-
-    def construct_canonical_zdd(self, N: List[ZDDNode]) -> ZDDNode:
-        """Convert NodeInfo array to canonical ZDD"""
-        zdd = self.zdd
-            
-        # Map old node IDs to new canonical nodes
-        node_map = {
-            id(zdd.zero): zdd.zero,
-            id(zdd.one): zdd.one
-        }
-        
-        # Process levels bottom-up (starting from m+1 to 1)
-        for node in N[::-1]:
-            old_node = node
-            #print(old_node)
-            
-            #if id(old_node) in node_map:
-            #    continue
-                
-            # Get canonical children
-            try:
-                lo = node_map[id(old_node.lo)]
-                hi = node_map[id(old_node.hi)]
-            except KeyError as e:
-                print(f"Missing child node: {e}")
-                print(f"Node: var={old_node.var}, lo_id={id(old_node.lo)}, hi_id={id(old_node.hi)}")
-                print(f"Available nodes: {list(node_map.keys())}")
-                raise
-                
-            # Create canonical node
-            new_node = zdd.get_node(old_node.var, lo, hi)
-            node_map[id(old_node)] = new_node
-                
-        # Return root node (first node in first non-empty level)
-        print(f"Constructed ZDD with {len(node_map)} nodes.")
-        if N:
-            return node_map[id(N[0])]
-        return zdd.zero
-
-
-
-
-
-# sample_graph = [(1,2,1), (1,3,1), (2,3,1), (2,4,1)] 
-# construction = ZDDConstruction(sample_graph, 1, 4, 3)
-# root = construction.construct_zdd()
-# zdd = construction.zdd
-# print(zdd.count(root))
-# draw_zdd(zdd, root)
-# print(construction.zdd.to_family(root))
-
-
-# inst = Instance(graph=rx.generators.generalized_petersen_graph(5, 2), start=1, target=4, max_length=20)
-# sample_graph = [(u, v, 1) for (u, v) in inst.graph.edge_list()]
-# print(sample_graph)
-# mpl_draw(inst.graph, with_labels=True, edge_labels=str)
-# plt.show()
-# construction = ZDDConstruction(sample_graph, 1, 4, 10)
-# print(construction.edge_list)
-# root = construction.construct_zdd()
-# zdd = construction.zdd
-# print(zdd.count(root))
-# draw_zdd(zdd, root)
-# print(construction.zdd.to_family(root))

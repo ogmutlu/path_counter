@@ -3,6 +3,11 @@ from path_counter.instance import Instance
 from path_counter.solver import WeightedSolver
 
 class DFSSolver(WeightedSolver):
+    """
+    A solver that uses Depth-First Search to find paths in an instance.
+    The algorithm uses recursive DFS with backtracking to explore all possible paths
+    and a path is pruned as soon as it exceeds the maximum length.
+    """
 
     def solve(self, instance: Instance) -> int:
         return len(self.solvePaths(instance))

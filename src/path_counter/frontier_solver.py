@@ -4,19 +4,22 @@ from path_counter.frontier_mate_array import ZDDConstruction as MateArrayConstru
 from path_counter.frontier_mate_dict import ZDDConstruction as MateDictConstruction
 from path_counter.frontier import ZDDConstruction
 from path_counter.edge_orderer import EdgeOrderer
-from path_counter.edge_orderer import DefaultOrderer
 from path_counter.edge_orderer import PathDecompOrderer
-from path_counter.edge_orderer import BFSOrderer
 import rustworkx as rx
 import time 
 
 class FrontierSolver(WeightedSolver):
+    """
+    Common interface for solvers that use the frontier-based approach. The 'optimized' parameter
+    can be set to 'dict' or 'array' to choose between the two implementations of the frontier.
+    For any other value, the naive implementation will be used.
+    """
     def __init__(self, orderer: EdgeOrderer = PathDecompOrderer(), optimized: str = "dict"):
         self.orderer = orderer
         self.optimized = optimized
 
     def solve(self, instance: Instance) -> int:
-        edge_list = self.orderer.order_edges(instance)
+        pw, edge_list = self.orderer.order_edges(instance)
         weighted_edge_list = [(u, v, instance.graph.get_edge_data(u, v)) for (u, v) in edge_list]
         #print(edge_list)
         if self.optimized == "dict":

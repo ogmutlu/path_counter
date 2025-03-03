@@ -3,21 +3,39 @@ import subprocess
 import time
 import os
 
-solvers = {
-    "dfs",
-    "cuts-dfs",
-    "dict-frontier",
-    "cuts-frontier",
-    "native",
-    "graphillion",
-    "dp-on-td",
-}
-pathwidth_df = pd.read_csv("pathwidths.csv")
-treewidth_df = pd.read_csv("treewidths.csv")
+"""
+Benchmark Internal Solvers
+This script benchmarks various internal solvers against the public and private instances of the challenge.
+It reads pathwidth data from CSV file, executes different Python-based solvers on each graph, (also the C-based 
+Native Simpath solver through cython interface), measures execution time (total and without preprocessing),
+and records the results.
+Input:
+- pathwidths.csv: CSV file containing file paths and pathwidth values
+- Instance files: The graph instances referenced in pathwidths.csv
+Output:
+- {SOLVER}_results.csv: CSV file with benchmarking results containing:
+    - filepath: Path to the tested graph file
+    - time: Total execution time in seconds or 'timeout'/'error' if applicable
+    - time_wout_prep: Execution time excluding preprocessing time
+    - result: Output from the solver
+    - pathwidth: Known pathwidth value from the input CSV
 
-SOLVER = "native"
+For each instance file path in pathwidth_df:
+    - Skip if already processed
+    - Run the selected solver with a 10-minute timeout
+    - Record total execution time and time without preprocessing
+    - Extract results using markers in the output
+    - Handle timeouts and errors
+    - Save results incrementally
+Note: The script can be resumed if interrupted
+"""
+
+pathwidth_df = pd.read_csv("pathwidths.csv")
+#treewidth_df = pd.read_csv("treewidths.csv")
+
+SOLVER = "array-frontier" # see avalilable solver names in main.py
 python_directory = '/home/oguz/miniforge3/envs/sage/bin/python'
-base_directory = '/home/oguz/Desktop/'
+base_directory = '/home/oguz/Desktop/' # Base directory for path_counter
 csv_directory = './benchmark_data/'
 
 results = pd.read_csv(csv_directory + f'{SOLVER}_results.csv') if os.path.exists(csv_directory + f'{SOLVER}_results.csv') else pd.DataFrame()
@@ -32,7 +50,7 @@ for filepath in pathwidth_df['filepath']:
         filepath_actual = filepath.replace("../", base_directory)
         output = subprocess.run(
             [python_directory, base_directory + 'path_counter/src/path_counter/main.py', '--solver', SOLVER, filepath_actual],
-            timeout=600,
+            timeout=100,
             capture_output=True,
             text=True,
             env=dict(os.environ, OMP_NUM_THREADS='1', MKL_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', NUMEXPR_NUM_THREADS='1')

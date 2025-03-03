@@ -2,14 +2,20 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Set, Dict, List, Tuple, Optional
 from path_counter.zdd import ZDD, ZDDNode, zdd_to_digraph, draw_zdd
-from rustworkx.visualization import mpl_draw
 import rustworkx as rx
 from path_counter.instance import Instance
-from path_counter.dfs_rx import DFSSolver
-from path_counter.graphillion_solver import GraphillionSolver
+
+"""
+A naive implementation of the frontier-based search algorithm
+as described in Minato's paper 'Frontier-Based Search for Enumerating All Constrained Subgraphs
+with Compressed Representation'.
+"""
 
 @dataclass
 class ZDDNodeInfo:
+    """
+    Stores degrees, connected components and number of edges for a ZDD node.
+    """
     deg: defaultdict[int, int]  # vertex -> degree
     #cycle: bool          # has cycle
     #cc: int             # connected components count
@@ -67,17 +73,12 @@ def union(parts: List[Set[int]], v: int, w: int):
         parts.remove(w_part)
         parts.append(v_part | w_part)
 
-# def frontier(i, edge_list: List[Tuple[int, int]]) -> Set[int]:
-#     """Compute the i-th frontier of a graph"""
-#     if i == 0 or i == len(edge_list):
-#         return set()
-    
-#     frontier_set_1 = {v for edge in edge_list[0:i] for v in edge}
-#     frontier_set_2 = {v for edge in edge_list[i:] for v in edge}
-#     return frontier_set_1 & frontier_set_2
-
 
 class ZDDConstruction:
+    """
+    Construct ZDD from root to bottom. The commented-out parts are for the most general algorithm but
+    not required for counting paths.
+    """
     zdd: ZDD
     edge_list: List[Tuple[int,int,int]] 
     #Q: Set[int] 
@@ -265,10 +266,6 @@ class ZDDConstruction:
         for level in N[::-1]:
             for node_info in level:
                 old_node = node_info.zdd_node
-                #print(old_node)
-                
-                #if id(old_node) in node_map:
-                #    continue
                     
                 # Get canonical children
                 try:
@@ -290,46 +287,25 @@ class ZDDConstruction:
                 return node_map[id(level[0].zdd_node)]
         return zdd.zero
 
-# sample_graph = [(1,2,1), (1,3,1), (2,3,1), (2,4,1)] 
-# construction = ZDDConstruction(sample_graph, 1, 4, 3)
-# root = construction.construct_zdd()
-# zdd = construction.zdd
-# print(zdd.count(root))
-# draw_zdd(zdd, root)
-# print(construction.zdd.to_family(root))
+
+if __name__=="__main__":
+    # Visualize the created decision diagrams from sample instances
+
+    sample_graph = [(1,2,1), (1,3,1), (2,3,1), (2,4,1)] 
+    construction = ZDDConstruction(sample_graph, 1, 4, 3)
+    root = construction.construct_zdd()
+    zdd = construction.zdd
+    print(zdd.count(root))
+    draw_zdd(zdd, root)
+    print(construction.zdd.to_family(root))
 
 
-# inst = Instance(graph=rx.generators.generalized_petersen_graph(5, 2), start=1, target=4, max_length=10)
-# sample_graph = [(u, v, 1) for (u, v) in inst.graph.edge_list()]
-# construction = ZDDConstruction(sample_graph, 1, 4, 10)
-# root = construction.construct_zdd()
-# zdd = construction.zdd
-# print(zdd.count(root))
-# draw_zdd(zdd, root)
-# print(construction.zdd.to_family(root))
-
-# inst = Instance(file_path="./data/undirected/public/topologyzoo-k_o-12.col")
-# edge_list = list(inst.graph.edge_list())
-# counter = 1
-# for u, v in edge_list:
-#     inst.graph.update_edge(u, v, counter)
-#     counter += 1
-
-
-# print(edge_list)
-# construction = ZDDConstruction(edge_list, inst.start, inst.target, inst.max_length)
-# root = construction.construct_zdd()
-# zdd = construction.zdd
-
-# print(construction.zdd.to_family(root))
-
-# print(inst)
-# mpl_draw(inst.graph, with_labels=True, edge_labels=str)
-# plt.show()
-
-# solver = GraphillionSolver()
-# print(solver.solve(inst)) 
-# print(zdd.count(root))
-
-
+    inst = Instance(graph=rx.generators.generalized_petersen_graph(5, 2), start=1, target=4, max_length=10)
+    sample_graph = [(u, v, 1) for (u, v) in inst.graph.edge_list()]
+    construction = ZDDConstruction(sample_graph, 1, 4, 10)
+    root = construction.construct_zdd()
+    zdd = construction.zdd
+    print(zdd.count(root))
+    draw_zdd(zdd, root)
+    print(construction.zdd.to_family(root))
 

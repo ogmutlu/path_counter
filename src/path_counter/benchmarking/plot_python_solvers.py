@@ -1,9 +1,16 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+"""
+Plot performance comparison between different Python-based solvers.
 
-# Set the column name as a variable
-#TIME_COLUMN = 'time'
-TIME_COLUMN = 'time_wout_prep'
+This script loads benchmark results from CSV files for three solvers (Frontier, DP, DFS),
+and generates a bar chart comparing
+their performance across instances with varying pathwidth. Performance is measured
+using the configured time column (either total time or time without preprocessing).
+"""
+
+#TIME_COLUMN = 'time' # total time
+TIME_COLUMN = 'time_wout_prep' # time without preprocessing
 
 # Solver configuration: label and file names
 solver_info = {

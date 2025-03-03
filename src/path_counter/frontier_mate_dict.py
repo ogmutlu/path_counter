@@ -1,14 +1,18 @@
-from collections import defaultdict, deque
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Callable, Set, Dict, List, Tuple, Optional
-from path_counter.zdd import ZDD, ZDDNode, zdd_to_digraph, draw_zdd
-from rustworkx.visualization import mpl_draw
-import rustworkx as rx
-from path_counter.instance import Instance
+from path_counter.zdd import ZDD, ZDDNode, construct_canonical_zdd
 
+"""
+Implementation of the frontier-based approach using a dictionary to store the mate information.
+That helps to dynamically add and remove vertices so that memory usage is reduced.
+"""
 
 @dataclass
 class ZDDNodeInfo:
+    """
+    Stores mate dictionary and number of edges for a ZDD node.
+    """
     mate: defaultdict[int, int]  # vertex -> degree
     noe: int            # number of edges
     zdd_node: ZDDNode       # the actual ZDD node
@@ -51,8 +55,6 @@ class ZDDConstruction:
     m: int
     n: int
     frontier_masks: List[List[bool]]
-    shortest_paths_from_start: Dict[int, int] = defaultdict(int)
-    shortest_paths_from_target: Dict[int, int] = defaultdict(int)
 
     def __init__(self, edge_list: List[Tuple[int,int,int]], s:int, t:int, k:int):
         self.zdd = ZDD()
@@ -159,7 +161,7 @@ class ZDDConstruction:
                             current.zdd_node.hi = new.zdd_node
                         zdd_nodes.append(current.zdd_node)
             N[i%2].clear()
-        return self.construct_canonical_zdd(zdd_nodes)
+        return construct_canonical_zdd(self.zdd, zdd_nodes)
 
     def make_new_node(self, current: ZDDNodeInfo, i: int, x: int) -> Optional[ZDDNodeInfo]:
         v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
@@ -183,7 +185,6 @@ class ZDDConstruction:
                     # Found another endpoint - invalid
                     return None
                 
-
         for u in (v,w):
             if u in (self.s, self.t) and new.mate[u] == -1:
                 return None
@@ -198,10 +199,6 @@ class ZDDConstruction:
                 elif u in (self.s, self.t) and new.mate[u] == u:
                     return None
                 
-                
-        # if current.mate[self.s] == self.t and current.mate[self.t] == self.s:
-        #     return ZDDNodeInfo(defaultdict(int), 0, self.zdd.one)
-
         if i == self.m:
             if new.noe > self.k:
                 return None
@@ -212,7 +209,6 @@ class ZDDConstruction:
 
     def update_node_info(self, current: ZDDNodeInfo, i: int, x: int):
         v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
-        #F = self.frontier(i - 1) #F_i-1
 
         for u in (v, w):
             if not self.frontier_masks[i-1][u]:
@@ -236,101 +232,3 @@ class ZDDConstruction:
                 current.mate[current.mate[v]], current.mate[current.mate[w]] = current.mate[w], current.mate[v]
                 current.mate[v] = -1
                 current.mate[w] = -1
-            # elif current.mate[v] == -1 or current.mate[w] == -1:
-            #     current.mate[v] = -2
-            #     current.mate[w] = -2
-
-
-    def construct_canonical_zdd(self, N: List[ZDDNode]) -> ZDDNode:
-        """Convert NodeInfo array to canonical ZDD"""
-        zdd = self.zdd
-            
-        # Map old node IDs to new canonical nodes
-        node_map = {
-            id(zdd.zero): zdd.zero,
-            id(zdd.one): zdd.one
-        }
-        
-        # Process levels bottom-up (starting from m+1 to 1)
-        for node in N[::-1]:
-            old_node = node
-            #print(old_node)
-            
-            #if id(old_node) in node_map:
-            #    continue
-                
-            # Get canonical children
-            try:
-                lo = node_map[id(old_node.lo)]
-                hi = node_map[id(old_node.hi)]
-            except KeyError as e:
-                print(f"Missing child node: {e}")
-                print(f"Node: var={old_node.var}, lo_id={id(old_node.lo)}, hi_id={id(old_node.hi)}")
-                print(f"Available nodes: {list(node_map.keys())}")
-                raise
-                
-            # Create canonical node
-            new_node = zdd.get_node(old_node.var, lo, hi)
-            node_map[id(old_node)] = new_node
-                
-        # Return root node (first node in first non-empty level)
-        print(f"Constructed ZDD with {len(node_map)} nodes.")
-        if N:
-            return node_map[id(N[0])]
-        return zdd.zero
-
-    # def dijsktra(self):
-    #     """
-    #     Perform Dijsktra's algorithm to find the shortest path from start to 
-    #     every other vertex and from every vertex to target. Remove all vertices v
-    #     such that shortest path from start to v + shortest path from v to target > k
-    #     """
-    #     graph = rx.PyGraph(multigraph=False)
-    #     graph.add_nodes_from(range(self.n))
-    #     graph.add_edges_from(self.edge_list)
-    #     print(self.edge_list)
-        
-    #     start = self.s
-    #     target = self.t
-    #     k = self.k
-
-    #     nodes = list(graph.node_indices())
-    #     try:
-    #         print(graph.get_edge_data(0, 1))
-    #         self.shortest_paths_from_start = rx.dijkstra_shortest_path_lengths(graph, start, int)
-    #         self.shortest_paths_from_target = rx.dijkstra_shortest_path_lengths(graph, target, int)
-    #     except Exception as e:
-    #         print(e)
-    #         print("Error in Dijsktra's algorithm")
-    #         return
-       
-
-    # def cannot_complete(self, current: ZDDNodeInfo) -> bool:
-    #     if self.s not in current.mate.keys(): 
-    #         return False
-    #     last_vertex = current.mate[self.s]
-    #     if dict(self.shortest_paths_from_target).get(last_vertex, 0) + current.noe > self.k:
-    #         return True
-    #     return False
-
-
-# sample_graph = [(1,2,1), (1,3,1), (2,3,1), (2,4,1)] 
-# construction = ZDDConstruction(sample_graph, 1, 4, 3)
-# root = construction.construct_zdd()
-# zdd = construction.zdd
-# print(zdd.count(root))
-# draw_zdd(zdd, root)
-# print(construction.zdd.to_family(root))
-#print(ZDDNodeInfo({1: 1, 2: 2, 3: 3}, 3, ZDDNode(1, None, None)).__hash__())
-
-# inst = Instance(graph=rx.generators.generalized_petersen_graph(5, 2), start=1, target=4, max_length=20)
-# sample_graph = [(u, v, 1) for (u, v) in inst.graph.edge_list()]
-# print(sample_graph)
-# mpl_draw(inst.graph, with_labels=True, edge_labels=str)
-# plt.show()
-# construction = ZDDConstruction(sample_graph, 1, 4, 10)
-# root = construction.construct_zdd()
-# zdd = construction.zdd
-# print(zdd.count(root))
-# draw_zdd(zdd, root)
-# print(construction.zdd.to_family(root))
