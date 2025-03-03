@@ -3,15 +3,18 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 #include <time.h>
 
+// Initial power of 2 for the hash table array size.
 #define INITIAL_SIZE_POWER 6
+
+// Fill threshold at which to increase the size of the backing array.
 #define UPSIZE_THRESHOLD 0.6f
-#define DOWNSIZE_THRESHOLD 0.1f
 
 struct _HashEntry
 {
+	// Store the hash value of an entry together with it
+	// to avoid having to recompute it on every comparison.
 	uint64_t hash;
 	BDDNode* node;
 };
@@ -25,21 +28,38 @@ struct _HashIterator
 
 struct _HashTable
 {
+	// Size of the array backing the table. Always a power of 2. 
 	size_t table_size;
+	// Log of table_size. Stored for convenience.
 	size_t table_size_power;
 	size_t entry_count;
-	uint64_t detected_duplicates;
 	uint16_t mate_length;
+
+	// The hash function hashes 64 bits of a mate array at a time,
+	// each with their own multiplier (i.e., hash function).
+
+	// Remainder of mate_length modulo 8 bytes.
 	uint16_t mate_remainder;
+	// Length of hash_multipliers.
 	uint16_t hash_number;
 	uint64_t* hash_multipliers;
 	struct _HashEntry* table;
 };
 
+/**
+ * Generate count random multipliers for the hash function and store them in multipliers.
+ */
 static inline void generate_hash_multipliers(uint64_t* multipliers, size_t count);
 
+/**
+ * The actual hash function used by the table.
+ */
 static inline uint64_t hash(HashTable* table, uint16_t* mate);
 
+/**
+ * Increase the size of a HashTable to the next power of 2.
+ * Note that a HashTable is never shrunk since doing so was not beneficial in benchmarks.
+ */
 static inline void resize_hash(HashTable* table);
 
 HashTable* new_hash(size_t mate_length)
@@ -47,7 +67,6 @@ HashTable* new_hash(size_t mate_length)
 	HashTable* table = (HashTable*)malloc(sizeof(HashTable));
 	table->table_size = 1 << INITIAL_SIZE_POWER;
 	table->table_size_power = INITIAL_SIZE_POWER;
-	table->detected_duplicates = 0;
 	table->entry_count = 0;
 	table->mate_length = mate_length;
 	size_t hash_coverage = (sizeof(uint64_t) / sizeof(uint16_t));
@@ -66,13 +85,13 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate, char* duplicate)
 	uint64_t h = hash(table, mate);
 	size_t i = h;
 
+	// Use linear probing to find a space for the entry or its duplicate.
 	while (table->table[i].node != NULL)
 	{
 		if (h == table->table[i].hash)
 		{
 			if (!memcmp(mate, table->table[i].node->mate, sizeof(uint16_t) * table->mate_length))
 			{
-				++table->detected_duplicates;
 				*duplicate = 1;
 				return table->table[i].node;
 			}
@@ -82,7 +101,8 @@ BDDNode* insert_hash(HashTable* table, uint16_t* mate, char* duplicate)
 			i = 0;
 	}
 
-	// Inserting entry.
+	// Found space for the entry and no duplicate - insert the entry.
+	// Initializing the members of the BDDNode correctly is critical.
 
 	BDDNode* node = (BDDNode*)malloc(sizeof(BDDNode));
 	node->mate = mate;
@@ -126,19 +146,12 @@ BDDNode* next_hash_iter(HashIterator* iter)
 
 void clear_hash(HashTable* table)
 {
-	// XXX Needs benchmarking, tenuous speedup
-	//if (table->entry_count < DOWNSIZE_THRESHOLD * table->table_size)
-	//{
-	//	table->table_size /= 2;
-	//	--table->table_size_power;
-	//}
 	table->entry_count = 0;
 	memset(table->table, 0, sizeof(struct _HashEntry) * table->table_size);
 }
 
 void free_hash(HashTable* table)
 {
-	printf("Hash table detected %lu total duplicates\n", table->detected_duplicates);
 	free(table->hash_multipliers);
 	free(table->table);
 	free(table);
@@ -146,9 +159,12 @@ void free_hash(HashTable* table)
 
 static inline void generate_hash_multipliers(uint64_t* multipliers, size_t count)
 {
+	// Pseudorandom hash multipliers seeded by the current time.
 	srand((int)time(NULL));
 	for (size_t i = 0; i < count; ++i)
 	{
+		// Hash multipliers must be odd (i.e., coprime to all table sizes, which are powers of 2)
+		// in order to ensure a good distribution of the entries.
 		uint64_t next;
 		do
 		{
@@ -161,6 +177,8 @@ static inline void generate_hash_multipliers(uint64_t* multipliers, size_t count
 
 static inline uint64_t hash(HashTable* table, uint16_t* mate)
 {
+	// Hash function implementation derived from recommendations in
+	// The Art of Computer Programming, Volume 2 by Donald Knuth.
 	uint64_t hash = 0;
 
 	uint64_t* mate_stride = (uint64_t*)mate;
@@ -169,6 +187,8 @@ static inline uint64_t hash(HashTable* table, uint16_t* mate)
 		uint64_t key;
 		if (i == table->hash_number - 1u)
 		{
+			// Special handling for the last part of the mate array (mate_remainder),
+			// which may not be 64 bits long.
 			uint16_t* mate_end = (uint16_t*)mate_stride;
 			switch (table->mate_remainder)
 			{
@@ -193,6 +213,7 @@ static inline uint64_t hash(HashTable* table, uint16_t* mate)
 		{
 			key = *(mate_stride++);
 		}
+		// XOR upper part of key onto lower part so higher-order bits are not lost in multiplication.
 		key ^= key >> (64 - table->table_size_power);
 		hash ^= (table->hash_multipliers[i] * key) >> (64 - table->table_size_power);
 	}

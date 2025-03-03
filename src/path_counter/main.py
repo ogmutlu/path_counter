@@ -16,12 +16,20 @@ from path_counter.node_dp_solver import NodeDPSolver
 
 imports_time_point = time.time()
 
-def main():
+help_str = """choose solver to use:
+dfs - Naive depth-first-search solver
+cuts-dfs - Prepend cut reducer to dfs solver
+frontier - Python implementation of frontier search
+dict-frontier - Python implementation of SimPath / frontier search using dicts for state management
+array-frontier - Python implementation of SimPath / frontier search using arrays for state management
+cuts-frontier - Prepend cut reducer to frontier solver
+native - Native C implementation of SimPath
+graphillion - Graphillion library solver
+dp-on-td - Python implementation of a dynamic programming solver using tree decompositions
+node-dp - Python implementation of a dynamic programming solver using tree decompositions based on nodes
+"""
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--solver", help="choose solver to use", default="native")
-    parser.add_argument("instance", help="file with instance in .col format")
-    args = parser.parse_args()
+def main():
 
     solvers = {
         "dfs": SimpleWeightedReducer(DFSSolver()),
@@ -35,6 +43,11 @@ def main():
         "dp-on-td": SimpleWeightedReducer(DPSolver()),
         "node-dp": SimpleReducer(NodeDPSolver()),
     }
+
+    parser = argparse.ArgumentParser(formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("--solver", help=help_str, default="native", choices=solvers.keys())
+    parser.add_argument("instance", help="file with instance in .col format")
+    args = parser.parse_args()
 
     inst = Instance(file_path=args.instance)
     if args.solver not in solvers:

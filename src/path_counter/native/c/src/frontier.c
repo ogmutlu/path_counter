@@ -29,21 +29,66 @@ typedef struct
 	uint16_t removed[2];
 } FrontierDiff;
 
+/**
+ * Normalize edge list so vertices are numbered from 0 to n,
+ * where n is the number of vertices in the graph.
+ * n is returned.
+ * start is mapped to 0, target is mapped to 1.
+ */
 static inline uint16_t normalize_vertices(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target);
+
+/**
+ * Determines frontiers of the search for every edge.
+ *
+ * frontier_diffs is set to contain the differences between
+ * the current and previous frontiers for every edge.
+ *
+ * frontier_map is set to a mapping of vertex indices to indices in the mate array.
+ * Since the mate array is as long as the size of the largest frontier,
+ * these indices can be chosen such that two vertices with the same mate array index
+ * never both appear in the same frontier.
+ *
+ * initial_terminals_bitmap is set to one of:
+ *  START_TERMINAL: Only the start terminal is part of the first frontier.
+ *  TARGET_TERMINAL: Only the target terminal is part of the first frontier.
+ *  BOTH_TERMINALS: Both terminals are part of the first frontier.
+ */
 static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_count,
     uint16_t vertex_count, uint16_t** frontier_map, FrontierDiff** frontier_diffs,
     uint16_t* initial_terminals_bitmap);
+
+/**
+ * Adjust a mate array from the previous frontier for the next frontier
+ * based on the changes in diff.
+ * Returns 0 if the mate array's state becomes invalid in the transition, 1 otherwise.
+ */
 static inline int adjust_frontier(uint16_t* mate, uint16_t mate_length, uint16_t* frontier_map,
     FrontierDiff* diff, char previously_seen_terminals);
+
+/**
+ * Write the indices of the bits set in bitmap into indices starting at index_offset.
+ */
 static inline uint16_t find_set_bits(uint64_t bitmap, uint16_t* indices, uint16_t index_offset);
+
+/**
+ * Check what kind of BDD node a node's HI edge leads to.
+ * Returns one of NO_HI, HI_NODE, and HI_ONE.
+ */
 static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t* mate,
     uint16_t mate_length, Edge edge, uint16_t max_length, char seen_terminals);
+
+/**
+ * Add node's path counts to child's path counts.
+ * Only used by count_paths_lowmem.
+ */
 static inline void add_path_counts(BDDNode *node, BDDNode *child, uint16_t edge_length);
 
 unsigned __int128 count_paths(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target, uint16_t max_length)
 {
+	// See Knuth's description of SimPath for an overview of this algorithm:
+	// The Art of Computer Programming, Volume 4A.
 	if (edge_count == 0)
 		return 0;
 	printf("Graph may feature excessively long paths, frontier size is small.\nRunning high-memory BDD constructor...\n");
@@ -476,9 +521,6 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 	return result;
 }
 
-/**
- * Map vertices into range [0,...,n - 1] with [start, target] == [0, 1].
- */
 static inline uint16_t normalize_vertices(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target)
 {
@@ -521,11 +563,6 @@ static inline uint16_t normalize_vertices(
 	return vertex_count;
 }
 
-/**
- * Determine frontiers and map vertices to mate-array indices accordingly.
- *
- * \return The maximum size of a frontier
- */
 static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_count,
     uint16_t vertex_count, uint16_t** frontier_map, FrontierDiff** frontier_diffs,
     uint16_t* initial_terminals_bitmap)

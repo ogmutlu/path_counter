@@ -13,6 +13,10 @@ import rustworkx as rx
 import time
 
 class NativeFrontierSolver(WeightedSolver):
+    """
+    Solves instances via a native C implementation of Knuth's SimPath algorithm.
+    Chooses between three different versions of the algorithm depending on the instance.
+    """
 
     def __init__(self, orderer: EdgeOrderer = PathDecompOrderer(), optimized: str = None):
         self.orderer = orderer
@@ -32,11 +36,15 @@ class NativeFrontierSolver(WeightedSolver):
             c_edge_list[i].weight = w if w is not None else 1
 
         self.end_preprocess = time.time()
+        # A maximum length of 65535 is a sentinel value indicating that
+        # the maximum path length is irrelevant for the instance.
         if instance.max_length == (1 << 16) - 1:
             result = count_all_paths_lowmem(c_edge_list, len(weighted_edge_list), instance.start, instance.target)
         elif pw >= 0 and pw <= 16:
+            # Quicker counting in exchange for more memory
             result = count_paths(c_edge_list, len(weighted_edge_list), instance.start, instance.target, instance.max_length)
         else:
+            # Slower counting in exchange for less memory
             result = count_paths_lowmem(c_edge_list, len(weighted_edge_list), instance.start, instance.target, instance.max_length)
         free(c_edge_list)
         return result

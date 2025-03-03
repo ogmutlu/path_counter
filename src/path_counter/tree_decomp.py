@@ -15,10 +15,14 @@ class BagType(Enum):
 class TreeBag:
     bag_type: BagType
     vertices: List[int]
+    # The vertex that was added or removed compared to the child bag
     difference: Optional[int]
     children: List[TreeBag]
 
 def vertex_order(a, b):
+    """
+    Helper function to consistently order pairs of vertices
+    """
     if a < b:
         return a, b
     else:
@@ -30,6 +34,9 @@ class TreeDecomp:
     root: TreeBag
 
     def visit(self, visitor: Callable[[Instance, TreeBag, List[BagState]], BagState]) -> BagState:
+        """
+        Perform a DP on the tree decomposition with the given visitor.
+        """
         def post_order_dfs(visitor, bag) -> BagState:
             child_caches = []
             for child in bag.children:

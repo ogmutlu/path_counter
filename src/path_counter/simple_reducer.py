@@ -9,7 +9,7 @@ class SimpleReducer(Solver):
     Applies simple, quick reductions to an instance
     to speed up a subsequent solve.
     Currently, these are:
-    1) Deleting all nodes of degree 0 or 1
+    1) Delete all nodes of degree 0 or 1
     2) Prune parts of the graph that cannot be part
          of a path between s and t (i.e., parts behind an articulation point)
     3) Remove all vertices v such that shortest path from start to v + shortest path from v to target > k
@@ -35,7 +35,7 @@ class SimpleReducer(Solver):
         if inst.start not in inst.graph.node_indices():
             return [0] * inst.max_length
         return self.solver.solveLengths(inst)
-    
+
     def get_prepocessing_end_time_point(self):
         return self.solver.get_prepocessing_end_time_point()
 
@@ -91,6 +91,7 @@ class SimpleReducer(Solver):
         target = instance.target
 
         def find_articulation_points(start_node):
+            # Iterative implementation to prevent stack overflows for large instances
             stack = [[start_node, None, []]]
             dfsN = 0
             while len(stack) > 0:
@@ -136,6 +137,7 @@ class SimpleReducer(Solver):
                     stack.append([neighbor, current_node, []])
 
         def collect_dangling_vertices(current_node, barrier):
+            # Iterative implementation to prevent stack overflows for large instances
             stack = [current_node]
             while len(stack) > 0:
                 current_node = stack.pop()

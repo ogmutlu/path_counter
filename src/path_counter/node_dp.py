@@ -13,10 +13,6 @@ class PathSegmentNode:
     right: Optional[Tuple[int, int, List[PathSegmentNode]]]
     conflicts: List[Tuple[PathSegmentNode, PathSegmentNode]]
 
-#@dataclass
-#class PathCache:
-#    paths: Dict[Tuple[int, int], List[PathSegmentNode]]
-
 def visit_bag(instance, bag, children):
     graph = instance.graph
     if bag.bag_type == BagType.INTRODUCE:

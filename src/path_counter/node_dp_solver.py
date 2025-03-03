@@ -4,6 +4,9 @@ from path_counter.node_dp import visit_bag
 from path_counter.tree_decomp import *
 
 class NodeDPSolver(Solver):
+    """
+    Solves instances using a node-based DP on a tree decomposition.
+    """
 
     def solve(self, instance: Instance) -> int:
         if instance.graph.num_edges() == 0:

@@ -8,9 +8,12 @@ from path_counter.edge_orderer import DefaultOrderer
 from path_counter.edge_orderer import PathDecompOrderer
 from path_counter.edge_orderer import BFSOrderer
 import rustworkx as rx
-import time 
+import time
 
 class FrontierSolver(WeightedSolver):
+    """
+    Python implementation of SimPath / frontier search.
+    """
     def __init__(self, orderer: EdgeOrderer = PathDecompOrderer(), optimized: str = "dict"):
         self.orderer = orderer
         self.optimized = optimized

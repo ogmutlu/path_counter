@@ -3,6 +3,9 @@ from path_counter.instance import Instance
 from path_counter.solver import WeightedSolver
 
 class DFSSolver(WeightedSolver):
+    """
+    Solve instances via a simple depth-first search.
+    """
 
     def solve(self, instance: Instance) -> int:
         return len(self.solvePaths(instance))

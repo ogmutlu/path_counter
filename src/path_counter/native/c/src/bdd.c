@@ -6,39 +6,44 @@
 
 typedef unsigned __int128 bigint;
 
+/**
+ * Determine the number of paths from the root node of a BDD tree to BDD_ONE nodes,
+ * respecting max_length as the maximum number of HI edges.
+ * Also frees all of the BDD nodes in the tree in the counting process.
+ *
+ * Only used by count_paths.
+ * See definition of BDDNode in bdd.h.
+ */
 bigint count_and_free(BDDNode* root, uint16_t max_length)
 {
-	//static char* empty = "";
 	if (root == BDD_ONE)
-	{
-		//printf("%*sONE\n", indent, empty);
 		return 1;
-	}
 	else if (root == BDD_ZERO)
-	{
-		//printf("%*sZERO\n", indent, empty);
 		return 0;
-	}
 
 	root->ref_count -= 1;
-	// This should already be caught in the construction process
+	// This should already be caught in the construction process,
+	// but check it again here just to be safe.
 	if (root->min_edges > max_length)
 		return 0;
 
 	if (root->path_count != UNVISITED)
 		return root->path_count;
 
-	//printf("%*s%p (%u, %u, %u) -> %p, %p\n", indent, empty, root, root->min_edges, root->max_edges, root->edge_length, root->lo, root->hi);
 	BDDNode *lo = root->lo;
 	BDDNode *hi = root->hi;
 	bigint lo_result = count_and_free(lo, max_length);
 	bigint hi_result = count_and_free(hi, max_length);
+	// Only use the path_counts array to carry the counts if necessary,
+	// just determine one single path_count otherwise.
 	int use_array = (root->max_edges > root->min_edges)
 	    && ((lo_result == CHECK_ARRAY) || (hi_result == CHECK_ARRAY)
 	        || (hi == BDD_ONE && root->max_edges + root->edge_length > max_length));
 
 	if (use_array)
 	{
+		// Copy in only those paths from the child nodes that correspond to
+		// this node's min_edges - max_edges range.
 		root->path_counts
 		    = (uint64_t*)calloc((root->max_edges - root->min_edges + 1), sizeof(uint64_t));
 		if (lo_result == CHECK_ARRAY)
@@ -99,45 +104,40 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 		free(hi);
 	}
 
-	//printf("%*s-> %lu\n", indent, empty, root->path_count);
 	return root->path_count;
 }
 
+/**
+ * Determine the number of paths from the root node of a BDD tree to BDD_ONE nodes.
+ * Ignores the path length restriction and thus never uses the path_counts array.
+ * Also frees all of the BDD nodes in the tree in the counting process.
+ *
+ * Only used by count_paths.
+ * See definition of BDDNode in bdd.h.
+ */
 unsigned __int128 count_and_free_all(BDDNode* root)
 {
-	//static char* empty = "";
 	if (root == BDD_ONE)
 	{
-		//printf("%*sONE\n", indent, empty);
 		return 1;
 	}
 	else if (root == BDD_ZERO)
 	{
-		//printf("%*sZERO\n", indent, empty);
 		return 0;
 	}
 
 	root->ref_count -= 1;
 	bigint count;
-	//printf("%*s%p (%u, %u, %u) -> %p, %p\n", indent, empty, root, root->min_edges, root->max_edges, root->edge_length, root->lo, root->hi);
-	//printf("%*sM: [", indent, empty);
-	//for (size_t i = 0; i < 4; ++i)
-	//{
-	//	printf("%u, ", root->mate[i]);
-	//}
-	//printf("\n");
+
 	if (root->path_count != UNVISITED)
 	{
-		//count = *(bigint*)&root->path_count;
 		count = root->path_count;
 	}
 	else
 	{
 		count = count_and_free_all(root->lo) + count_and_free_all(root->hi);
-		//*(bigint*)&root->path_count = count;
 		root->path_count = count;
 	}
-	//printf("%*s-> %lu\n", indent, empty, (uint64_t)count);
 	if (root->ref_count <= 0)
 		free(root);
 	return count;
