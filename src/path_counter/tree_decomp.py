@@ -46,6 +46,11 @@ class TreeDecomp:
         return post_order_dfs(visitor, self.root)
 
 def create_tree_decomp(instance: Instance) -> Optional[TreeDecomp]:
+    """
+    Create a tree decomposition of the given instance using the tdlib branch and
+    bound algoritm from the SageMath library. If the algorithm fails to find a
+    decomposition within 10 seconds, fall back to a simpler path decomposition.
+    """
     from sage.graphs.graph import Graph
     from sage.graphs.graph_decompositions.tree_decomposition import treewidth
     if instance.graph.num_edges() == 0:
@@ -72,6 +77,10 @@ def create_tree_decomp(instance: Instance) -> Optional[TreeDecomp]:
     return td
 
 def _dict_to_tree_decomp(decomp_dict, inst):
+    """
+    Convert a dictionary representation of a tree decomposition as output
+    by SageMath library to a nice tree decomposition.
+    """
     bag_vertices_dict = {bag: vertices for (bag, vertices) in decomp_dict}
     bag_children_dict = {}
     for (bag, _) in decomp_dict:

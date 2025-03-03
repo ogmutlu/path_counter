@@ -34,6 +34,9 @@ class Solver:
         return False
     
     def get_prepocessing_end_time_point(self):
+        """
+        Returns the time point at which the preprocessing is complete.
+        """
         return None
 
 class WeightedSolver(Solver):

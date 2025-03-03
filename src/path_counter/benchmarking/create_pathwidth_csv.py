@@ -6,6 +6,20 @@ from path_counter.frontier_solver import FrontierSolver
 from path_counter.simple_reducer import SimpleWeightedReducer
 import sys
 
+"""
+Pathwidth Measurement Script
+This script computes an upper bound on the pathwidth of graph instances and creates a CSV file with the results.
+1. Reduces each graph instance using SimpleWeightedReducer
+2. Calculates approximate pathwidth using SageMath library
+3. Handles timeouts (30s limit)
+4. Sorts the results by pathwidth in ascending order
+5. Outputs a CSV file with columns: filepath and pathwidth
+The script checks if the output file already exists to prevent accidental overwrites.
+Some specific files may be excluded from processing (listed in the 'excluded' variable).
+Output:
+    pathwidths.csv - CSV file containing filepaths and their corresponding pathwidth values
+"""
+
 save_filename = 'pathwidths.csv'
 if os.path.exists(save_filename):
     sys.exit("File already exists.")

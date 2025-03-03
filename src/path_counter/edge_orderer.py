@@ -5,8 +5,10 @@ from sage.graphs.graph_decompositions.vertex_separation import path_decompositio
 
 
 class EdgeOrderer:
+    """Base class for edge orderers."""
 
     def order_edges(self, instance: Instance) -> tuple[int,list[tuple[int, int]]]:
+        """Order edges based on some heuristic. Return a tuple (pathwidth, edge_list)"""
         raise NotImplementedError
     
     def measure_max_frontier_size(self, instance: Instance) -> int:
@@ -33,16 +35,18 @@ class EdgeOrderer:
 
 class DefaultOrderer(EdgeOrderer):
     def order_edges(self, instance):
+        """Return the original edge list."""
         return -1, list(instance.graph.edge_list())
 
 
 class PathDecompOrderer(EdgeOrderer):
     def __init__(self, algorithm='sage'):
+        """Algorithm can be 'sage' or 'mindeg'."""
         self.algorithm = algorithm
 
     def sage_path_decomposition(self, G):
         """
-        Compute path decomposition using SageMath.
+        Compute path decomposition using the Branch and Bound algorithm from SageMath.
         Returns tuple (width, path_decomposition).
         """
         rx_graph = G
@@ -50,6 +54,9 @@ class PathDecompOrderer(EdgeOrderer):
         G.add_edges(set([(u,v) for (u,v) in rx_graph.edge_list() if u != v]))
         mindeg_pw, decomp_mindeg = self.approximate_pathwidth_mindeg(rx_graph) 
         best_pw, best_decomp = mindeg_pw, decomp_mindeg
+
+        # Run the sagemath algorithm multiple times to get a better estimate.
+        # Use the the upper bound found using mindeg heuristic as a cutoff for the algorithm
         for i in range(5):
             pw, L = path_decomposition(G, algorithm='BAB', verbose=True, 
                                     upper_bound=mindeg_pw,
@@ -65,12 +72,11 @@ class PathDecompOrderer(EdgeOrderer):
     
     def approximate_pathwidth_mindeg(self, G):
         """
-        Approximates pathwidth of a networkx graph using minimum degree heuristic.
+        Approximates pathwidth of a graph using minimum degree heuristic.
         Returns tuple (width, path_decomposition).
         
-        Algorithm:
         1. Start with lowest degree vertex
-        2. Add to path decomposition 
+        2. Remove it and add to path decomposition 
         3. Update neighbors' degrees
         4. Repeat until all vertices processed
         """
@@ -78,14 +84,8 @@ class PathDecompOrderer(EdgeOrderer):
             return 0, []
             
         H = G.copy()
-        
-        # Track max bag size 
         width = 0
-        
-        # Path decomposition as list of bags
         decomp = []
-        
-        # Current bag
         current_bag = set()
 
         while H.node_indices():
@@ -122,9 +122,7 @@ class PathDecompOrderer(EdgeOrderer):
 
 
     def create_edge_ordering(self, G:rx.PyGraph, start, target, path_decomp) -> list[tuple[int, int]]:
-        """Create an edge ordering based on the edge list by using a path decomposition
-        and ordering the edges based on the path decomposition
-        """
+        """Create an edge ordering based on the given graph and path decomposition."""
         edge_ordering = []
         seen_edges = set()
         #path_decomp = [set(bag) | set({start, target}) for bag in path_decomp]
@@ -151,7 +149,6 @@ class PathDecompOrderer(EdgeOrderer):
 class BFSOrderer(EdgeOrderer):
     def order_edges(self, instance):
         """Order edges based on BFS traversal."""
-        # Initialize variables
         edges = []
         visited = set()
         queue = [instance.start]

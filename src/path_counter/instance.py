@@ -2,6 +2,10 @@ import rustworkx as rx
 import os
 
 class Instance:
+    """
+    Represents an instance consisting of the graph, start node, target node, and maximum path length.
+    Could be initiliazed with a file path to a .col file or with explicit parameters.
+    """
     def __init__(self, file_path=None, graph=None, start=None, target=None, max_length=None):
         self.graph = graph
         self.start = start

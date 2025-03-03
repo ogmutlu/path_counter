@@ -1,10 +1,11 @@
 from functools import cache
+from typing import List
 import rustworkx as rx
 from rustworkx.visualization import mpl_draw
 
 class ZDDNode:
     """ 
-    A node in a ZDD represents a family F of sets of integers. 
+    A node in a ZDD (Zero-Suppressed Binary Decision Diagram) represents a family F of sets of integers. 
     It has an integer variable var, a low child lo, and a high child hi. It holds that 
     var < lo.var and var < hi.var. Furthermore, lo is defined as the node representing
     the family of such sets in F that do not contain var, and hi is the node 
@@ -194,18 +195,50 @@ def draw_zdd(zdd, root):
     plt.figure(figsize=(8, 8))
     mpl_draw(graph, with_labels=True, labels=str, edge_labels=str)
     plt.show()
-    
-"""
-zdd = ZDD()
-family = {frozenset({1, 2}), frozenset({2, 3}), frozenset({1, 3})}
-root = zdd.from_family(family)
-print(zdd.to_family(root))
-draw_zdd(zdd, root)
-print(zdd.count(root))  # 3
-print(zdd.to_family(zdd.subset1(root, 1)))      # {1, 2}, {1, 3}
-print(zdd.to_family(zdd.subset0(root, 1)))      # {2, 3}
 
-"""
+def construct_canonical_zdd(zdd:ZDD, N: List[ZDDNode]) -> ZDDNode:
+    """Convert ZDDNode array to canonical ZDD"""
+        
+    # Map old node IDs to new canonical nodes
+    node_map = {
+        id(zdd.zero): zdd.zero,
+        id(zdd.one): zdd.one
+    }
+
+    # Process levels bottom-up (starting from m+1 to 1)
+    for node in N[::-1]:
+        old_node = node
+            
+        # Get canonical children
+        try:
+            lo = node_map[id(old_node.lo)]
+            hi = node_map[id(old_node.hi)]
+        except KeyError as e:
+            print(f"Missing child node: {e}")
+            print(f"Node: var={old_node.var}, lo_id={id(old_node.lo)}, hi_id={id(old_node.hi)}")
+            print(f"Available nodes: {list(node_map.keys())}")
+            raise
+            
+        # Create canonical node
+        new_node = zdd.get_node(old_node.var, lo, hi)
+        node_map[id(old_node)] = new_node
+            
+    # Return root node (first node in first non-empty level)
+    print(f"Constructed ZDD with {len(node_map)} nodes.")
+    if N:
+        return node_map[id(N[0])]
+    return zdd.zero
+    
+if __name__=="__main__":    
+    # turn a family of sets into a ZDD
+    zdd = ZDD()
+    family = {frozenset({1, 2}), frozenset({2, 3}), frozenset({1, 3})}
+    root = zdd.from_family(family)
+    print(zdd.to_family(root))
+    draw_zdd(zdd, root)
+    print(zdd.count(root))  # 3
+    print(zdd.to_family(zdd.subset1(root, 1)))      # {1, 2}, {1, 3}
+    print(zdd.to_family(zdd.subset0(root, 1)))      # {2, 3}
 
 
    

@@ -4,7 +4,7 @@ from path_counter.solver import WeightedSolver
 
 class DFSSolver(WeightedSolver):
     """
-    Solve instances via a simple depth-first search.
+    Solve instances via a simple depth-first search. A path is pruned as soon as it exceeds the maximum length.
     """
 
     def solve(self, instance: Instance) -> int:

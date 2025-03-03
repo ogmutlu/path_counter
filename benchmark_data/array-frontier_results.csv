@@ -1,0 +1,17 @@
+filepath,time,time_wout_prep,result,pathwidth
+../path_counter/data/undirected/private/stanford-ca-GrQc-4-3.col,0.4486255645751953,0.06598401069641113,1,1
+../path_counter/data/undirected/private/stanford-ca-CondMat-26-18.col,0.3172459602355957,0.057821035385131836,1,1
+../path_counter/data/undirected/private/feature_test_handles_cut.col,2.713163137435913,0.05846405029296875,4,2
+../path_counter/data/undirected/private/stanford-ca-CondMat-423-232.col,0.316129207611084,0.054129838943481445,48,3
+../path_counter/data/undirected/private/feature_test_handles_high_count.col,timeout,timeout,,3
+../path_counter/data/undirected/public/topologyzoo-k_o-12.col,0.32888245582580566,0.05315876007080078,30,3
+../path_counter/data/undirected/public/stanford-ca-CondMat-423-206.col,0.34483909606933594,0.06687259674072266,48,3
+../path_counter/data/undirected/private/topologyzoo-k_o-23.col,0.5614240169525146,0.29914426803588867,816,4
+../path_counter/data/undirected/public/stanford-feather-lastfm-social-234-114.col,0.31717419624328613,0.04914522171020508,46,4
+../path_counter/data/undirected/private/feature_test_handles_low_pathwidth.col,timeout,timeout,,5
+../path_counter/data/undirected/private/stanford-Oregon-1-601-585.col,0.3632681369781494,0.08478116989135742,423,5
+../path_counter/data/undirected/public/topologyzoo-k_o-132.col,timeout,timeout,,6
+../path_counter/data/undirected/public/stanford-as-733-610-465.col,0.9616122245788574,0.7049694061279297,11444,6
+../path_counter/data/undirected/public/stanford-as-733-1003-776.col,timeout,timeout,,7
+../path_counter/data/undirected/private/rocketfuel-k_o-160.col,timeout,timeout,,8
+../path_counter/data/undirected/private/benchmark2.col,timeout,timeout,,9

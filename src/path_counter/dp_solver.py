@@ -7,6 +7,7 @@ import time
 class DPSolver(WeightedSolver):
     """
     Solves instances through dynamic programming on a tree decomposition.
+    For more information see dp_on_td.py and tree_decomp.py.
     """
 
     def solve(self, instance: Instance) -> int:
@@ -26,25 +27,3 @@ class DPSolver(WeightedSolver):
     def get_prepocessing_end_time_point(self):
         return self.end_preprocess
 
-
-if __name__ == "__main__":
-    import rustworkx as rx
-    from path_counter.frontier_solver import FrontierSolver
-    from path_counter.simple_reducer import SimpleWeightedReducer
-
-
-    instance = Instance(graph=rx.generators.generalized_petersen_graph(5, 2), start=2, target=7, max_length=30)
-
-    solver_dp = SimpleWeightedReducer(DPSolver())
-
-    result = solver_dp.solve(instance)
-    print(result)
-
-
-    solver_frontier = SimpleWeightedReducer(FrontierSolver())
-    result = solver_frontier.solve(instance)
-    print(result)
-    print(DPSolver().get_treewidth(instance))
-
-    print(PathDecompOrderer().sage_path_decomposition(instance.graph)[1])
-    print(DPSolver().path_decomp_to_tree_decomp(PathDecompOrderer().sage_path_decomposition(instance.graph)[1], instance))
