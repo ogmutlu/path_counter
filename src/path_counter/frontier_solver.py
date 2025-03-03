@@ -19,7 +19,7 @@ class FrontierSolver(WeightedSolver):
         self.optimized = optimized
 
     def solve(self, instance: Instance) -> int:
-        edge_list = self.orderer.order_edges(instance)
+        pw, edge_list = self.orderer.order_edges(instance)
         weighted_edge_list = [(u, v, instance.graph.get_edge_data(u, v)) for (u, v) in edge_list]
         #print(edge_list)
         if self.optimized == "dict":

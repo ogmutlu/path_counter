@@ -12,9 +12,7 @@ class Solver:
         Count the number of paths in an instance,
         returning the total count.
         """
-        #return len(self.solvePaths(instance))
         return sum(self.solveLengths(instance))
-        raise NotImplementedError
 
     def solvePaths(self, instance: Instance) -> list[list[int]]:
         """
@@ -32,9 +30,12 @@ class Solver:
 
     def is_weighted(self) -> bool:
         return False
-    
+
     def get_prepocessing_end_time_point(self):
         return None
+
+    def supports_hints(self):
+        return False
 
 class WeightedSolver(Solver):
     """

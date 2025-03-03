@@ -51,3 +51,6 @@ class NativeFrontierSolver(WeightedSolver):
 
     def get_prepocessing_end_time_point(self):
         return self.end_preprocess
+
+    def supports_hints(self):
+        return True
