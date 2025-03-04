@@ -78,7 +78,7 @@ def create_tree_decomp(instance: Instance) -> Optional[TreeDecomp]:
 
 def _dict_to_tree_decomp(decomp_dict, inst):
     """
-    Convert a dictionary representation of a tree decomposition as output
+    Convert a dictionary representation of a tree decomposition as it was outputted
     by SageMath library to a nice tree decomposition.
     """
     bag_vertices_dict = {bag: vertices for (bag, vertices) in decomp_dict}

@@ -73,15 +73,14 @@ class ZDDConstruction:
             self.normalize_vertices();
             self.frontier_masks = [None] * (self.m + 1)
             self._init_vertex_caches()
-            #self.dijsktra()
 
-    def normalize_vertices(self):
+    def normalize_vertices(self, base=0):
         """Renumber vertices to be 0-based and consecutive."""
         # Extract vertices
         vertices = {v for e in self.edge_list for v in e[:2]}
         self.n = len(vertices)
         # Create rank mapping (0-based)
-        vertex_to_rank = {v: i for i, v in enumerate(sorted(vertices))}
+        vertex_to_rank = {v: i+base for i, v in enumerate(sorted(vertices))}
         
         # Map edges
         new_edges = [(vertex_to_rank[u], vertex_to_rank[v], w) if w is not None 
@@ -144,12 +143,12 @@ class ZDDConstruction:
             #print(f"Processing level {i}")
             for node_list in N[i%2].values():
                 for current in node_list:
-                    for x in (0, 1):
-                        new = self.make_new_node(current, i, x)
-                        if new is None:
+                    for include in (False, True):
+                        new = self.make_new_node(current, i, include)
+                        if new is None: # invalid path
                             new = ZDDNodeInfo(defaultdict(int), 0, self.zdd.zero)
                         if new.zdd_node not in (self.zdd.zero, self.zdd.one):
-                            # Check for identical NodeInfo using hash
+                            # Check for identical NodeInfo in hash table 
                             new_hash = hash(new)
                             if new_hash in N[(i + 1)%2]:
                                 found = False
@@ -164,50 +163,51 @@ class ZDDConstruction:
                             else:
                                 N[(i + 1)%2][new_hash] = [new]
                         
-                        if x == 0:
+                        if not include: # Not include edge, low branch of current ZDD node points to new node
                             current.zdd_node.lo = new.zdd_node
-                        else:
+                        else: # Include edge, high branch of current ZDD node points to new node
                             current.zdd_node.hi = new.zdd_node
                         zdd_nodes.append(current.zdd_node)
             N[i%2].clear()
         return construct_canonical_zdd(self.zdd, zdd_nodes) # Construct the final ZDD using the list of zdd nodes created
 
-    def make_new_node(self, current: ZDDNodeInfo, i: int, x: int) -> Optional[ZDDNodeInfo]:
+    def make_new_node(self, current: ZDDNodeInfo, i: int, include: bool, dummy=-1, dictionary=True) -> Optional[ZDDNodeInfo]:
         """
         Create a new ZDD node based on the current node and the edge e_i = (v,w,weight).
-        If x = 1, the edge is included, otherwise it is excluded.
+        If include = 1, the edge is included, otherwise it is excluded.
         The new node is only created if the resulting path otherwise return None.
         is valid and the number of edges is less than or equal to k.
         """
-        v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
+        v, w, weight = self.edge_list[i-1] # e_i = (v,w,weight)
 
-        if x == 1:
-            if v in current.mate.keys() and w in current.mate.keys() and current.mate[v] == w and current.mate[w] == v: # cycle is created
+        if include:
+            if v in current.mate and w in current.mate and current.mate[v] == w and current.mate[w] == v: # cycle is created
                 return None
         
         new = current.copy()
         new.zdd_node.var = i+1
-        self.update_node_info(new, i, x)
+        self.update_node_info(new, i, include) # update mate information and number of edges for new node
 
         # Check s-t path and connected components
-        if self.s in new.mate.keys() and self.t in new.mate.keys() and new.mate[self.s] == self.t and new.mate[self.t] == self.s:
+        if self.s in new.mate and self.t in new.mate and new.mate[self.s] == self.t and new.mate[self.t] == self.s:
             # s-t path exists, check no other endpoints exist
-            for u in new.mate.keys():
-                if u not in (self.s, self.t) and new.mate[u] > -1 and new.mate[u] != u:
+            for u in new.mate:
+                if u not in (self.s, self.t) and new.mate[u] > dummy and new.mate[u] != u:
                     # Found another endpoint - invalid
                     return None
                 
         for u in (v,w):
-            if u in (self.s, self.t) and new.mate[u] == -1: # start or end vertex exceeds degree 1
+            if u in (self.s, self.t) and new.mate[u] == dummy: # start or end vertex exceeds degree 1
                 return None
-            elif u not in (self.s, self.t) and x == 1 and current.mate[u] == -1: # vertex exceeds degree 2
+            elif u not in (self.s, self.t) and include and current.mate[u] == dummy: # vertex exceeds degree 2
                 return None
         for u in (v,w):
             if not self.frontier_masks[i][u]:
                 if u not in (self.s, self.t):
-                    if new.mate[u] > -1 and new.mate[u] != u: # non-terminal vertex leaving frontier and still degree 1
+                    if new.mate[u] > dummy and new.mate[u] != u: # non-terminal vertex leaving frontier and still degree 1
                         return None
-                    del new.mate[u]
+                    if dictionary:
+                        del new.mate[u]
                 elif u in (self.s, self.t) and new.mate[u] == u: # start or end vertex leaving frontier and still isolated
                     return None
                 
@@ -219,32 +219,32 @@ class ZDDConstruction:
         return new
 
 
-    def update_node_info(self, current: ZDDNodeInfo, i: int, x: int):
+    def update_node_info(self, current: ZDDNodeInfo, i: int, include: bool, dummy=-1):
         """
         Update the mate information and number of edges for the new ZDD node based on the edge e_i
-        and whether it is included or not.
+        and whether it is included(include=1) or not(include=0).
         """
-        v, w, weight = self.edge_list[i - 1] # e_i = (v,w,weight)
+        v, w, weight = self.edge_list[i-1] # e_i = (v,w,weight)
 
         for u in (v, w):
-            if not self.frontier_masks[i-1][u]:
+            if not self.frontier_masks[i-1][u]: # vertex entering frontier is at first isolated
                 current.mate[u] = u
 
-        if x == 1:
-            current.noe += weight if weight is not None else 1
+        if include:
+            current.noe += weight if weight is not None else 1 # update number of edges
 
-            if current.mate[v] == v and current.mate[w] > -1 and current.mate[w] != w: # v isolated, w end of path segment
+            if current.mate[v] == v and current.mate[w] > dummy and current.mate[w] != w: # v isolated, w end of path segment
                 current.mate[v] = current.mate[w]
                 current.mate[current.mate[w]] = v
-                current.mate[w] = -1
-            elif current.mate[w] == w and current.mate[v] > -1 and current.mate[v] != v: # w isolated, v end of path segment
+                current.mate[w] = dummy
+            elif current.mate[w] == w and current.mate[v] > dummy and current.mate[v] != v: # w isolated, v end of path segment
                 current.mate[w] = current.mate[v]
                 current.mate[current.mate[v]] = w
-                current.mate[v] = -1
+                current.mate[v] = dummy
             elif current.mate[v] == v and current.mate[w] == w: # both isolated
                 current.mate[v] = w
                 current.mate[w] = v
-            elif current.mate[v] > -1 and current.mate[v] != v and current.mate[w] > -1 and current.mate[w] != w: # both ends of path segments
+            elif current.mate[v] > dummy and current.mate[v] != v and current.mate[w] > dummy and current.mate[w] != w: # both ends of path segments
                 current.mate[current.mate[v]], current.mate[current.mate[w]] = current.mate[w], current.mate[v]
-                current.mate[v] = -1
-                current.mate[w] = -1
+                current.mate[v] = dummy
+                current.mate[w] = dummy

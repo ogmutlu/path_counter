@@ -16,8 +16,8 @@ even python frontier solvers (e.g. 'dict-frontier'), DP ('dp-on-td') and DFS ('r
 ('private/stanford-ca-GrQc-4-3.col', '1'), ('private/stanford-ca-CondMat-26-18.col', '1'), ('private/feature_test_handles_cut.col', '4'), 
 ('private/stanford-ca-CondMat-423-232.col', '48'), ('public/topologyzoo-k_o-12.col', '30'), ('public/stanford-ca-CondMat-423-206.col', '48'), 
 ('private/topologyzoo-k_o-23.col', '816'), ('public/stanford-feather-lastfm-social-234-114.col', '46'), 
-('private/stanford-Oregon-1-601-585.col', '423'), ('public/topologyzoo-k_o-132.col', '1819624272'), 
-('public/stanford-as-733-610-465.col', '11444'), ('public/stanford-as-733-1003-776.col', '534873956')
+('private/stanford-Oregon-1-601-585.col', '423'), ('public/stanford-as-733-610-465.col', '11444'), 
+('public/topologyzoo-k_o-132.col', '1819624272'), ('public/stanford-as-733-1003-776.col', '534873956') # DP and DFS are too slow for these 2 last instances and might cause memory overload
 ])
 def test_instance_smallpw(solver, benchmark, path, expected):
     inst = Instance(file_path="data/undirected/" + path)
