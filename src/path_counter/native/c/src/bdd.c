@@ -4,9 +4,7 @@
 #include <string.h>
 #include <stdio.h>
 
-typedef unsigned __int128 bigint;
-
-bigint count_and_free(BDDNode* root, uint16_t max_length)
+uint64_t count_and_free(BDDNode* root, uint16_t max_length)
 {
 	if (root == BDD_ONE)
 		return 1;
@@ -24,8 +22,8 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 
 	BDDNode *lo = root->lo;
 	BDDNode *hi = root->hi;
-	bigint lo_result = count_and_free(lo, max_length);
-	bigint hi_result = count_and_free(hi, max_length);
+	uint64_t lo_result = count_and_free(lo, max_length);
+	uint64_t hi_result = count_and_free(hi, max_length);
 	// Only use the path_counts array to carry the counts if necessary,
 	// just determine one single path_count otherwise.
 	int use_array = (root->max_edges > root->min_edges)
@@ -99,7 +97,7 @@ bigint count_and_free(BDDNode* root, uint16_t max_length)
 	return root->path_count;
 }
 
-unsigned __int128 count_and_free_all(BDDNode* root)
+uint64_t count_and_free_all(BDDNode* root)
 {
 	if (root == BDD_ONE)
 	{
@@ -111,7 +109,7 @@ unsigned __int128 count_and_free_all(BDDNode* root)
 	}
 
 	root->ref_count -= 1;
-	bigint count;
+	uint64_t count;
 
 	if (root->path_count != UNVISITED)
 	{

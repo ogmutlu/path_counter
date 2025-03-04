@@ -17,7 +17,7 @@ typedef struct
  * Uses SimPath and constructs the full BDD before counting.
  * This is faster than count_paths_lowmem in many cases, but uses more memory.
  */
-unsigned __int128 count_paths(
+uint64_t count_paths(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target, uint16_t max_length);
 
 /**
@@ -26,7 +26,7 @@ unsigned __int128 count_paths(
  * must not be kept in memory at once.
  * This is faster than count_paths and count_paths_lowmem, but does not support length restrictions.
  */
-unsigned __int128 count_all_paths_lowmem(
+uint64_t count_all_paths_lowmem(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target);
 
 /**
@@ -36,7 +36,7 @@ unsigned __int128 count_all_paths_lowmem(
  * must not be kept in memory at once.
  * This is slower than count_paths in many cases, but uses less memory.
  */
-unsigned __int128 count_paths_lowmem(
+uint64_t count_paths_lowmem(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target, uint16_t max_length);
 
 #endif /* end of include guard:  FRONTIER_H */

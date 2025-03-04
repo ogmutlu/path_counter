@@ -1,5 +1,5 @@
-cdef extern from *:
-    ctypedef int uint128 "unsigned __int128"
+cdef extern from "stdint.h":
+    ctypedef unsigned long long uint64_t
 
 cdef extern from "c/include/frontier.h":
     ctypedef struct Edge:
@@ -7,6 +7,6 @@ cdef extern from "c/include/frontier.h":
         int v
         int weight
 
-    uint128 count_paths(Edge* edge_list, int edge_count, int start, int target, int max_length)
-    uint128 count_all_paths_lowmem(Edge* edge_list, int edge_count, int start, int target)
-    uint128 count_paths_lowmem(Edge* edge_list, int edge_count, int start, int target, int max_length)
+    unsigned long long count_paths(Edge* edge_list, int edge_count, int start, int target, int max_length)
+    unsigned long long count_all_paths_lowmem(Edge* edge_list, int edge_count, int start, int target)
+    unsigned long long count_paths_lowmem(Edge* edge_list, int edge_count, int start, int target, int max_length)

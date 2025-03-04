@@ -43,6 +43,8 @@ $ make
 Run the solver on a specific instance (in .col format) via:
 `PYTHONPATH=src python -m path_counter.main --solver <solver> <instance>`
 
+Due to the limitations of native integer types, the final path count will be modulo 2^64.
+
 ## Test Suite
 
 To run basic tests on one of the solvers,

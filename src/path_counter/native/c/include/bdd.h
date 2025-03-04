@@ -28,7 +28,7 @@ typedef struct BDDNode
 	};
 	union
 	{
-		// Path count used in count_paths' count_and_free_all and count_all_paths_lowmem
+		// Path count used in count_paths and count_all_paths_lowmem
 		uint64_t path_count;
 		// Array of path counts by path length -
 		// only used by count_paths_lowmem, which cannot use path_counts since
@@ -72,7 +72,7 @@ typedef struct BDDNode
  * Only used by count_paths.
  * See definition of BDDNode in bdd.h.
  */
-unsigned __int128 count_and_free(BDDNode* root, uint16_t max_length);
+uint64_t count_and_free(BDDNode* root, uint16_t max_length);
 
 /**
  * Determine the number of paths from the root node of a BDD tree to BDD_ONE nodes.
@@ -82,6 +82,6 @@ unsigned __int128 count_and_free(BDDNode* root, uint16_t max_length);
  * Only used by count_paths.
  * See definition of BDDNode in bdd.h.
  */
-unsigned __int128 count_and_free_all(BDDNode* root);
+uint64_t count_and_free_all(BDDNode* root);
 
 #endif /* end of include guard: BDD_H */

@@ -139,7 +139,7 @@ static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t
  */
 static inline void add_path_counts(BDDNode *node, BDDNode *child, uint16_t edge_length);
 
-unsigned __int128 count_paths(
+uint64_t count_paths(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target, uint16_t max_length)
 {
 	// See Knuth's description of SimPath for an overview of this algorithm:
@@ -303,7 +303,7 @@ unsigned __int128 count_paths(
 	}
 }
 
-unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
+uint64_t count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
                      uint16_t target)
 {
 	// See Knuth's description of SimPath for an overview of this algorithm:
@@ -451,7 +451,7 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 	return result;
 }
 
-unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
+uint64_t count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
                      uint16_t target, uint16_t max_length)
 {
 	// See Knuth's description of SimPath for an overview of this algorithm:
