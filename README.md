@@ -51,6 +51,12 @@ To also include benchmarking,
 just run ```pytest -k "<solver ID>"```.
 Note that weaker solvers in particular may take a long time to complete the tests.
 
+If you want to test on challenge instances with small pathwidth where python solvers can solve almost all,
+you can run ```pytest tests/instances/test_challenge_instances.py::test_instance_smallpw -k "<solver ID>"```.
+
+Similarly, you can test on challenge instances with larger pathwidths where Native Simpath can solve almost all,
+you can run ```pytest tests/instances/test_challenge_instances.py::test_instance_largepw -k "<solver ID>"```
+
 ## Project Structure
 
 The project directory contains the following components:
@@ -71,3 +77,5 @@ The project directory contains the following components:
   - `cut_reducer.py`: Instance decomposer using cuts (Philip)
   - `edge_orderer.py`: Creates edge orderings for frontier-based solvers (Oguz)
 - `tests/`: Unit tests for the solvers. Split into subdirectories for different test categories. (Philip)
+
+
