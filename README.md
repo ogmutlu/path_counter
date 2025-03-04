@@ -50,3 +50,24 @@ use ```pytest tests/correctness -k "<solver ID>"```.
 To also include benchmarking,
 just run ```pytest -k "<solver ID>"```.
 Note that weaker solvers in particular may take a long time to complete the tests.
+
+## Project Structure
+
+The project directory contains the following components:
+
+- `benchmark_data/`: Results of benchmarking both our solvers and comparable solvers
+- `data/`: Challenge instances in the `.col` format, split into public and private instances
+- `data_analysis/`: CSV files and Jupyter notebooks with statistics on the challenge instances (Oguz)
+- `src/`: Source code for the solvers and benchmarks:
+  - `benchmarking/`: Code to perform benchmarks and collect and plot their results (Oguz)
+  - `native/`: Native SimPath (Philip)
+  - `frontier*.py`, `zdd.py`: Python frontier search (Oguz)
+  - `dfs_rx.py`: Depth-first search (Oguz)
+  - `dp_on_td.py`, `dp_solver.py`, `tree_decomp.py`: Edge-based dynamic programming on tree decompositions (Oguz)
+  - `graphillion_solver.py`: Interface to Graphillion (Oguz)
+  - `grid_solver.py`: Python solver for grid graphs (Oguz)
+  - `node_dp*.py`: Proof-of-concept node-based dynamic programming approch on tree decompositions (Philip)
+  - `simple_reducer.py`: Simple (and weighted) reductions for instances (shared)
+  - `cut_reducer.py`: Instance decomposer using cuts (Philip)
+  - `edge_orderer.py`: Creates edge orderings for frontier-based solvers (Oguz)
+- `tests/`: Unit tests for the solvers. Split into subdirectories for different test categories. (Philip)
