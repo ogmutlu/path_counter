@@ -165,6 +165,8 @@ static inline void generate_hash_multipliers(uint64_t* multipliers, size_t count
 	{
 		// Hash multipliers must be odd (i.e., coprime to all table sizes, which are powers of 2)
 		// in order to ensure a good distribution of the entries.
+		// rand() only returns int32_t, so run it twice to get 64 bits of randomness
+		// (actually 62 since the bits 31 and 63 are always unset).
 		uint64_t next;
 		do
 		{
@@ -179,6 +181,9 @@ static inline uint64_t hash(HashTable* table, uint16_t* mate)
 {
 	// Hash function implementation derived from recommendations in
 	// The Art of Computer Programming, Volume 2 by Donald Knuth.
+	// Multiplicatively hashes mate in 64-bit blocks and XORs the hashes together.
+	// This means that reorderings of the 64-bit blocks result in the same hash value,
+	// but this is unlikely to occur with mate arrays.
 	uint64_t hash = 0;
 
 	uint64_t* mate_stride = (uint64_t*)mate;

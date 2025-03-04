@@ -9,20 +9,75 @@
 #include "../include/hash.h"
 #include "../include/util.h"
 
+/**
+ * Constants used in mate arrays.
+ * Mate arrays represent a possible state of the search,
+ * consisting of one or more partial paths.
+ * A mate array contains mate_length many entries,
+ * corresponding to the maximum size of a frontier.
+ * Each entry i corresponds to one vertex
+ * (in the frontier mapping - multiple vertices in disjoint frontiers
+ *  may map to the same index in their respective mate arrays)
+ * is one of the following:
+ *  - i if the vertex is unused in any partial path
+ *  - j != i in {0, ..., <size of current frontier> - 1} if
+ *    i and j are opposite ends of a partial path (i.e., "mates")
+ *  - PATH_MIDDLE if i is in the middle of a partial path
+ *  - UNPAIRED_TERMINAL if i is one end of a partial path
+ *    the opposite end of which is a terminal that has not
+ *    been seen in a frontier yet.
+ *
+ * The initial mate array at the start of the algorithm
+ * has every entry i set to itself except for the terminals - 
+ * these are considered "mates" from the very start.
+ * This means that a valid path from the start to the end terminal
+ * is represented by the mate array containing exactly one "cycle".
+ * The advantage of this approach is that the state
+ * of the terminals need not be maintained in every frontier,
+ * thus reducing the size of the frontiers and thus the mate arrays.
+ * If the terminals are not both present in the first frontier,
+ * their "initialization" is delayed until the first terminal appears.
+ * The mate array entry for that terminal is set to UNPAIRED_TERMINAL,
+ * indicating that its mate has not yet appeared.
+ * When the second terminal appears in the frontier,
+ * the UNPAIRED_TERMINAL entry in the mate array
+ * (which must be present for the state to be valid)
+ * is set to the index of the second terminal.
+ * Valid "cycles" can only be constructed after both terminals
+ * have appeared in the frontier.
+ */
 #define PATH_MIDDLE (UINT16_MAX)
 #define UNPAIRED_TERMINAL (UINT16_MAX - 1)
+
+// Empty entry sentinel in a FrontierDiff.
+// (The sentinel can't be 0 since that's the index of the start terminal.)
 #define UNCHANGED (UINT16_MAX)
 
+// Enum values used to signal which combination of terminals
+// is already present in the first frontier.
 #define START_TERMINAL (1)
 #define TARGET_TERMINAL (2)
 #define BOTH_TERMINALS (3)
 
+// Enum values indicating what kind of child node
+// a node has on its HI edge.
 #define NO_HI (0)
 #define HI_NODE (1)
 #define HI_ONE (2)
 
+// Sentinel value that a BDDNode's ref_count is set to
+// in count_paths_lowmem if its path counts
+// are stored in direct_path_counts instead of path_count.
 #define PATH_COUNT_ARRAY (UINT16_MAX)
 
+/**
+ * The difference between the previous and the current frontier.
+ * Since only one edge moves into and one edge moves out of the frontier in a single step,
+ * at most both of the incoming edge's endpoints can enter the frontier
+ * and at most both of the outgoing edge's endpoints can leave the frontier.
+ * Used to speed up the process of adjusting mate arrays for the new frontier.
+ * If an entry in one of the arrays is unused, it is set to UNCHANGED.
+ */
 typedef struct
 {
 	uint16_t added[2];
@@ -101,13 +156,16 @@ unsigned __int128 count_paths(
 	    &frontier_map, &frontier_diffs, &initial_terminals_bitmap);
 	printf("Maximum frontier size: %i\n", mate_length);
 
+	// Always contains the BDDNodes of the current edge / frontier.
 	HashTable* current_table = new_hash(mate_length);
+	// Always contains the BDDNodes of the previous edge / frontier.
 	HashTable* prev_table = new_hash(mate_length);
+
+	// Initialize first mate array (see description at top of file).
 	uint16_t* mate_tmp = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
 	for (uint16_t i = 0; i < mate_length; ++i)
 		mate_tmp[i] = i;
 	char seen_terminals = 0;
-	char duplicate = 0;
 	switch (initial_terminals_bitmap)
 	{
 	case START_TERMINAL:
@@ -125,10 +183,17 @@ unsigned __int128 count_paths(
 		break;
 	}
 
+	// If duplicate is set to 1 by a call to insert_hash,
+	// the last call struck a duplicate entry in the hash table
+	// and the input mate array wasn't touched or stored anywhere.
+	// We can thus reuse it later to save ourselves some unnecessary allocations.
+	char duplicate = 0;
 	BDDNode* root = insert_hash(prev_table, mate_tmp, &duplicate);
 	root->ref_count = 1;
 	root->min_edges = 0;
 	root->max_edges = 0;
+	// Used to determine whether any valid path exceeds the maximum length
+	// and thus whether the full counter must be used.
 	uint16_t longest_path = 0;
 
 	for (size_t i = 0; i < edge_count; ++i)
@@ -140,10 +205,12 @@ unsigned __int128 count_paths(
 			++seen_terminals;
 		if (frontier_diffs[i].added[1] <= 1)
 			++seen_terminals;
+
 		HashIterator* iter = begin_hash_iter(prev_table);
 		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
 		{
 			mate_tmp = node->mate;
+			// State has become invalid, cannot lead to a valid s-t path.
 			if (!adjust_frontier(mate_tmp, mate_length, frontier_map, &frontier_diffs[i],
 			        previously_seen_terminals))
 			{
@@ -153,6 +220,8 @@ unsigned __int128 count_paths(
 			}
 			node->edge_length = edge_list[i].weight;
 
+			// At the final edge, all BDDNodes can only have BDD_ZERO or BDD_ONE as children
+			// since there are no further layers.
 			if (i < edge_count - 1)
 			{
 				node->lo = insert_hash(current_table, mate_tmp, &duplicate);
@@ -167,6 +236,7 @@ unsigned __int128 count_paths(
 
 			char hi = valid_hi_node(frontier_map, node, mate_tmp, mate_length, edge_list[i],
 			    max_length, seen_terminals);
+			// HI_ZERO does not need to be handled since a BDDNode's hi member is set to BDD_ZERO by default.
 			if (hi == HI_ONE)
 			{
 				node->hi = BDD_ONE;
@@ -175,6 +245,7 @@ unsigned __int128 count_paths(
 			else if (hi == HI_NODE && i < edge_count - 1)
 			{
 				uint16_t *hi_mate;
+				// Check whether the parent node's mate array is still available or we have to copy it.
 				if (duplicate)
 					hi_mate = mate_tmp;
 				else
@@ -183,6 +254,7 @@ unsigned __int128 count_paths(
 					memcpy(hi_mate, mate_tmp, mate_length * sizeof(uint16_t));
 					mate_tmp = hi_mate;
 				}
+				// Join partial paths according to the SimPath method.
 				uint16_t u = frontier_map[edge_list[i].u];
 				uint16_t v = frontier_map[edge_list[i].v];
 				uint16_t u_end = hi_mate[u];
@@ -234,6 +306,8 @@ unsigned __int128 count_paths(
 unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
                      uint16_t target)
 {
+	// See Knuth's description of SimPath for an overview of this algorithm:
+	// The Art of Computer Programming, Volume 4A.
 	if (edge_count == 0)
 		return 0;
 	printf("Path length constraint void.\nRunning low-memory direct counter...\n");
@@ -246,13 +320,16 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 	    &frontier_map, &frontier_diffs, &initial_terminals_bitmap);
 	printf("Maximum frontier size: %i\n", mate_length);
 
+	// Always contains the BDDNodes of the current edge / frontier.
 	HashTable* current_table = new_hash(mate_length);
+	// Always contains the BDDNodes of the previous edge / frontier.
 	HashTable* prev_table = new_hash(mate_length);
+
+	// Initialize first mate array (see description at top of file).
 	uint16_t* mate_tmp = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
 	for (uint16_t i = 0; i < mate_length; ++i)
 		mate_tmp[i] = i;
 	char seen_terminals = 0;
-	char duplicate = 0;
 	switch (initial_terminals_bitmap)
 	{
 	case START_TERMINAL:
@@ -270,9 +347,16 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 		break;
 	}
 
+	// If duplicate is set to 1 by a call to insert_hash,
+	// the last call struck a duplicate entry in the hash table
+	// and the input mate array wasn't touched or stored anywhere.
+	// We can thus reuse it later to save ourselves some unnecessary allocations.
+	char duplicate = 0;
 	uint64_t result = 0;
 	BDDNode* root = insert_hash(prev_table, mate_tmp, &duplicate);
 	root->path_count = 1;
+	// Since this variant ignores path lengths, we don't have to keep track of them.
+	// However, the min_edges of every node must still be set for valid_hi_node to behave correctly.
 	root->min_edges = 0;
 
 	for (size_t i = 0; i < edge_count; ++i)
@@ -284,10 +368,12 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 			++seen_terminals;
 		if (frontier_diffs[i].added[1] <= 1)
 			++seen_terminals;
+
 		HashIterator* iter = begin_hash_iter(prev_table);
 		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
 		{
 			mate_tmp = node->mate;
+			// State has become invalid, cannot lead to a valid s-t path.
 			if (!adjust_frontier(mate_tmp, mate_length, frontier_map, &frontier_diffs[i],
 			        previously_seen_terminals))
 			{
@@ -296,22 +382,29 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 				continue;
 			}
 
+			// At the final edge, all BDDNodes can only have BDD_ZERO or BDD_ONE as children
+			// since there are no further layers.
+			// BDD_ZERO children can be completely ignored in this variant.
 			if (i < edge_count - 1)
 			{
 				BDDNode *lo = insert_hash(current_table, mate_tmp, &duplicate);
+				// path_count is initialized to UNVISITED by insert_hash, handle that here.
 				lo->path_count = duplicate ? lo->path_count + node->path_count : node->path_count;
 				lo->min_edges = 0;
 			}
 
 			char hi = valid_hi_node(frontier_map, node, mate_tmp, mate_length, edge_list[i],
 			    UINT16_MAX, seen_terminals);
+			// HI_ZERO does not need to be handled since a BDDNode's hi member is set to BDD_ZERO by default.
 			if (hi == HI_ONE)
 			{
+				// Found a valid terminal state, add the number of ways to reach it from the root.
 				result += node->path_count;
 			}
 			else if (hi == HI_NODE && i < edge_count - 1)
 			{
 				uint16_t *hi_mate;
+				// Check whether the parent node's mate array is still available or we have to copy it.
 				if (duplicate)
 					hi_mate = mate_tmp;
 				else
@@ -320,6 +413,7 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 					memcpy(hi_mate, mate_tmp, mate_length * sizeof(uint16_t));
 					mate_tmp = hi_mate;
 				}
+				// Join partial paths according to the SimPath method.
 				uint16_t u = frontier_map[edge_list[i].u];
 				uint16_t v = frontier_map[edge_list[i].v];
 				uint16_t u_end = hi_mate[u];
@@ -337,6 +431,7 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 				}
 				BDDNode *hi = insert_hash(current_table, hi_mate, &duplicate);
 				hi->min_edges = 0;
+				// path_count is initialized to UNVISITED by insert_hash, handle that here.
 				hi->path_count = duplicate ? hi->path_count + node->path_count : node->path_count;
 			}
 			if (duplicate)
@@ -359,6 +454,8 @@ unsigned __int128 count_all_paths_lowmem(Edge *edge_list, uint32_t edge_count, u
 unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint16_t start,
                      uint16_t target, uint16_t max_length)
 {
+	// See Knuth's description of SimPath for an overview of this algorithm:
+	// The Art of Computer Programming, Volume 4A.
 	if (edge_count == 0)
 		return 0;
 	printf("Graph may feature excessively long paths, frontier size is large.\nRunning low-memory direct counter...\n");
@@ -371,13 +468,16 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 	    &frontier_map, &frontier_diffs, &initial_terminals_bitmap);
 	printf("Maximum frontier size: %i\n", mate_length);
 
+	// Always contains the BDDNodes of the current edge / frontier.
 	HashTable* current_table = new_hash(mate_length);
+	// Always contains the BDDNodes of the previous edge / frontier.
 	HashTable* prev_table = new_hash(mate_length);
+
+	// Initialize first mate array (see description at top of file).
 	uint16_t* mate_tmp = (uint16_t*)malloc(mate_length * sizeof(uint16_t));
 	for (uint16_t i = 0; i < mate_length; ++i)
 		mate_tmp[i] = i;
 	char seen_terminals = 0;
-	char duplicate = 0;
 	switch (initial_terminals_bitmap)
 	{
 	case START_TERMINAL:
@@ -394,6 +494,12 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 		mate_tmp[frontier_map[1]] = frontier_map[0];
 		break;
 	}
+
+	// If duplicate is set to 1 by a call to insert_hash,
+	// the last call struck a duplicate entry in the hash table
+	// and the input mate array wasn't touched or stored anywhere.
+	// We can thus reuse it later to save ourselves some unnecessary allocations.
+	char duplicate = 0;
 	uint64_t result = 0;
 	BDDNode* root = insert_hash(prev_table, mate_tmp, &duplicate);
 	root->path_count = 1;
@@ -409,10 +515,18 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 			++seen_terminals;
 		if (frontier_diffs[i].added[1] <= 1)
 			++seen_terminals;
+
+		// This variant does two passes of the previous layer:
+		// The first constructs all of the child nodes in the current layer
+		// and sets the min_edges and max_edges members of the children accordingly.
+		// The second copies the path counts of the previous layer to the children,
+		// which requires the size of the arrays in the children (max_edges - min_edges + 1)
+		// to be known beforehand (hence the second pass).
 		HashIterator* iter = begin_hash_iter(prev_table);
 		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
 		{
 			mate_tmp = node->mate;
+			// State has become invalid, cannot lead to a valid s-t path.
 			if (!adjust_frontier(mate_tmp, mate_length, frontier_map, &frontier_diffs[i],
 			        previously_seen_terminals))
 			{
@@ -421,6 +535,8 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 				continue;
 			}
 
+			// At the final edge, all BDDNodes can only have BDD_ZERO or BDD_ONE as children
+			// since there are no further layers.
 			if (i < edge_count - 1)
 			{
 				node->lo = insert_hash(current_table, mate_tmp, &duplicate);
@@ -435,6 +551,7 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 
 			char hi = valid_hi_node(frontier_map, node, mate_tmp, mate_length, edge_list[i],
 			    max_length, seen_terminals);
+			// HI_ZERO does not need to be handled since a BDDNode's hi member is set to BDD_ZERO by default.
 			if (hi == HI_ONE)
 			{
 				node->hi = BDD_ONE;
@@ -442,6 +559,7 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 			else if (hi == HI_NODE && i < edge_count - 1)
 			{
 				uint16_t *hi_mate;
+				// Check whether the parent node's mate array is still available or we have to copy it.
 				if (duplicate)
 					hi_mate = mate_tmp;
 				else
@@ -450,6 +568,7 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 					memcpy(hi_mate, mate_tmp, mate_length * sizeof(uint16_t));
 					mate_tmp = hi_mate;
 				}
+				// Join partial paths according to the SimPath method.
 				uint16_t u = frontier_map[edge_list[i].u];
 				uint16_t v = frontier_map[edge_list[i].v];
 				uint16_t u_end = hi_mate[u];
@@ -478,7 +597,7 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 		}
 		free(iter);
 
-		printf(" Counting...\n");
+		// Second pass, accumulate path counts in child nodes.
 		iter = begin_hash_iter(prev_table);
 		for (BDDNode* node = next_hash_iter(iter); node; node = next_hash_iter(iter))
 		{
@@ -524,7 +643,10 @@ unsigned __int128 count_paths_lowmem(Edge *edge_list, uint32_t edge_count, uint1
 static inline uint16_t normalize_vertices(
     Edge* edge_list, uint32_t edge_count, uint16_t start, uint16_t target)
 {
+	// 0 and 1 are reserved for start and target, allocate vertex numbers starting at 2.
 	uint16_t vertex_count = 2;
+	// An upper bound for the number of vertices in the graph.
+	// Avoids needing any data structures besides arrays.
 	uint16_t max_vertex_number = 0;
 	for (size_t i = 0; i < edge_count; ++i)
 	{
@@ -533,6 +655,7 @@ static inline uint16_t normalize_vertices(
 		if (edge_list[i].v > max_vertex_number)
 			max_vertex_number = edge_list[i].v;
 	}
+	// Allocate numbers to vertices in the order they are encountered.
 	uint16_t* vertex_map = (uint16_t*)calloc(max_vertex_number + 1, sizeof(uint16_t));
 	for (size_t i = 0; i < edge_count; ++i)
 	{
@@ -567,13 +690,20 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
     uint16_t vertex_count, uint16_t** frontier_map, FrontierDiff** frontier_diffs,
     uint16_t* initial_terminals_bitmap)
 {
+	// Every edge in the edge ordering defines a frontier, which is a set of vertices.
+	// These sets are handled as bitmaps since we mainly perform set operations
+	// like unions and intersections on them.
 	uint16_t bitmap_length = vertex_count / 64 + 1;
+	// Endpoints of all edges up to and including the current edge.
 	uint64_t* past_vertices = (uint64_t*)malloc(sizeof(uint64_t) * bitmap_length * edge_count);
+	// Endpoints of all edges starting at and including the current edge.
 	uint64_t* future_vertices = (uint64_t*)malloc(sizeof(uint64_t) * bitmap_length * edge_count);
+	// Vertices that are endpoints of edges both before and after the current edge (and the current edge's endpoints).
 	uint64_t* frontier_vertices = (uint64_t*)malloc(sizeof(uint64_t) * bitmap_length * edge_count);
 	memset(past_vertices, 0, sizeof(uint64_t) * bitmap_length);
 	memset(&future_vertices[(edge_count - 1) * bitmap_length], 0, sizeof(uint64_t) * bitmap_length);
 
+	// 1. Fill in past_vertices and future_vertices.
 	for (size_t i = 0; i < edge_count; ++i)
 	{
 		if (i > 0)
@@ -600,6 +730,7 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 		    << (edge_list[i].v & 63);
 	}
 
+	// 2. Intersect past and future vertices to get frontier vertices.
 	for (size_t i = 0; i < edge_count; ++i)
 	{
 		// Slightly different from the usual frontier definition -
@@ -611,6 +742,7 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 		}
 	}
 
+	// 3. Determine the size of the largest frontier (eventual mate array length).
 	uint16_t max_frontier_size = 0;
 	for (size_t i = 0; i < edge_count; ++i)
 	{
@@ -623,6 +755,7 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 			max_frontier_size = current_frontier_size;
 	}
 
+	// 4. List vertices in first frontier in array format instead of as a set.
 	uint16_t* first_frontier_vertices = (uint16_t*)malloc(sizeof(uint16_t) * max_frontier_size);
 	uint16_t next_index = 0;
 	for (size_t b = 0; b < bitmap_length; ++b)
@@ -631,6 +764,7 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 		    += find_set_bits(frontier_vertices[b], first_frontier_vertices + next_index, b * 64);
 	}
 
+	// 5. Fill in FrontierDiffs using the current and previous frontier for every edge.
 	*frontier_diffs = (FrontierDiff*)malloc(sizeof(FrontierDiff) * edge_count);
 	memset(*frontier_diffs, 0xff, sizeof(FrontierDiff) * edge_count);
 	for (size_t i = 1; i < edge_count; ++i)
@@ -650,12 +784,17 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 		}
 	}
 
+	// 6. Map vertices to indices in mate arrays - vertices have distinct indices
+	// from any vertex they share a frontier with, but can share an index
+	// with vertices they do not share frontiers with.
+	// max_frontier_size indices are guaranteed to be enough for such an assignment.
 	*frontier_map = (uint16_t*)malloc(sizeof(uint16_t) * vertex_count);
 	uint16_t* free_indices = (uint16_t*)malloc(sizeof(uint16_t) * max_frontier_size);
 	for (size_t i = 0; i < max_frontier_size; ++i)
 		free_indices[i] = i;
 	size_t start_of_free = 0;
 
+	// Assign indices to vertices in the first frontier.
 	for (size_t i = 0; i < next_index; ++i)
 	{
 		(*frontier_map)[first_frontier_vertices[i]] = free_indices[start_of_free++];
@@ -665,6 +804,7 @@ static inline uint16_t create_frontier_mapping(Edge* edge_list, uint32_t edge_co
 			*initial_terminals_bitmap |= TARGET_TERMINAL;
 	}
 
+	// Assign indices to vertices in subsequent frontiers.
 	for (size_t i = 1; i < edge_count; ++i)
 	{
 		for (size_t j = 0; j < 2; ++j)
@@ -713,6 +853,7 @@ static inline int adjust_frontier(uint16_t* mate, uint16_t mate_length, uint16_t
 		if (diff->removed[j] != UNCHANGED)
 		{
 			uint16_t rem = frontier_map[diff->removed[j]];
+			// Partial path would be "lost" by removing the vertex -> invalid state
 			if (mate[rem] != PATH_MIDDLE && mate[rem] != rem)
 				return 0;
 			mate[rem] = rem;
@@ -723,6 +864,7 @@ static inline int adjust_frontier(uint16_t* mate, uint16_t mate_length, uint16_t
 		if (diff->added[j] <= 1)
 		{
 			uint16_t add = frontier_map[diff->added[j]];
+			// Handle introduction of unseen terminals
 			if (seen_terminals == 0)
 			{
 				mate[add] = UNPAIRED_TERMINAL;
@@ -753,10 +895,13 @@ static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t
 
 	uint16_t u = frontier_map[edge.u];
 	uint16_t v = frontier_map[edge.v];
+	// Cannot merge two partial paths in their middles
 	if (mate[u] == PATH_MIDDLE || mate[v] == PATH_MIDDLE)
 		return NO_HI;
 	else if (mate[u] == v && mate[v] == u)
 	{
+		// Would close a cycle, check that there is exactly one cycle
+		// and it includes both terminals.
 		if (seen_terminals < 2)
 			return NO_HI;
 
@@ -776,14 +921,17 @@ static inline char valid_hi_node(uint16_t* frontier_map, BDDNode* node, uint16_t
 static inline void add_path_counts(BDDNode *node, BDDNode *child, uint16_t edge_length)
 {
 	if (child->min_edges == child->max_edges)
+		// No need for an array
 		child->path_count += (node->min_edges == node->max_edges) ? node->path_count : node->direct_path_counts[0];
 	else
 	{
 		if (child->ref_count == 0)
 		{
+			// Path count array has not been initialized yet, handle that now.
 			child->ref_count = PATH_COUNT_ARRAY;
 			child->direct_path_counts = calloc(child->max_edges - child->min_edges + 1, sizeof(uint64_t));
 		}
+
 		if (node->ref_count != PATH_COUNT_ARRAY)
 		{
 			child->direct_path_counts[node->min_edges + edge_length - child->min_edges] += node->path_count;
